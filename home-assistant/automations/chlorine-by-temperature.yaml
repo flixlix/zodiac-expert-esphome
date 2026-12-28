@@ -1,0 +1,49 @@
+alias: Pool Chlorine by Temperature
+description: 20 minutes after the pump starts, sets the chlorine output from the water temperature. A change by hand lasts until the next pump start. If someone or the safety stop set it to 0%, it stays at 0%.
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_running
+    to: 'on'
+    for:
+      minutes: 20
+    id: start
+  - trigger: state
+    entity_id: input_boolean.pool_heatwave
+    to:
+      - 'on'
+      - 'off'
+    id: heat
+conditions:
+  - condition: template
+    value_template: "{{ is_state('binary_sensor.pool_pump_running','on') and now() - states.binary_sensor.pool_pump_running.last_changed >= timedelta(minutes=19) }}"
+  - condition: template
+    value_template: "{{ is_state('binary_sensor.pool_chlorinator_chlorinator_connected','on') and is_number(states('sensor.pool_chlorinator_water_temperature')) and is_number(states('number.pool_chlorinator_chlorine_output_setpoint')) }}"
+  - condition: template
+    value_template: "{{ not (states('number.pool_chlorinator_chlorine_output_setpoint') | float(0) == 0 and states('input_number.pool_chlorine_auto_target') | float(0) > 0) }}"
+actions:
+  - variables:
+      target: |-
+        {% set t = states('sensor.pool_chlorinator_water_temperature') | float %}
+        {% if t < 10 %}0
+        {% elif is_state('input_boolean.pool_heatwave','on') %}100
+        {% elif t < 15 %}20
+        {% elif t < 20 %}30
+        {% elif t < 24 %}50
+        {% elif t < 28 %}70
+        {% else %}90
+        {% endif %}
+  - if:
+      - condition: template
+        value_template: "{{ states('number.pool_chlorinator_chlorine_output_setpoint') | float != target | float }}"
+    then:
+      - action: number.set_value
+        target:
+          entity_id: number.pool_chlorinator_chlorine_output_setpoint
+        data:
+          value: "{{ target }}"
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.pool_chlorine_auto_target
+    data:
+      value: "{{ target }}"
+mode: single

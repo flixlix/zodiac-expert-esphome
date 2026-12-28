@@ -1,0 +1,18 @@
+alias: Pool Pump Did Not Start
+description: The pump should be running but has used no power for 10 minutes. Stays quiet if someone switched it off by hand.
+triggers:
+  - trigger: template
+    value_template: |-
+      {% set p = states('sensor.pool_pump_power') %}
+      {% set sw = states('switch.pool_pump') %}{{ is_number(p) and p | float(0) < 300 and (sw == 'on' or (is_state('binary_sensor.pool_pump_expected','on') and (sw != 'off' or states.switch.pool_pump.last_changed < states.binary_sensor.pool_pump_expected.last_changed))) }}
+    for:
+      minutes: 10
+conditions: []
+actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.pool_notify
+    data:
+      variables:
+        codes: pump_not_started
+mode: single

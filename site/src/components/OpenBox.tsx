@@ -2,10 +2,10 @@ import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
 const STEPS = [
-  { title: 'Switch off the power', text: 'Tap the breaker. On the real one, the screen must go dark too. If it stays on, stop here.' },
+  { title: 'Switch off the power', text: 'Use the breaker of the chlorinator. The screen must go dark. If it stays on, stop here.' },
   { title: 'Lift off the front cover', text: 'Press the clips at the top open with a flat screwdriver.' },
-  { title: 'Take out the 8 screws', text: 'Use a 3 mm Allen key. Put the screws in a cup, so none get lost.' },
-  { title: 'Open the lid to the left', text: 'Hold it. Its wires stay connected, so never let it hang.' },
+  { title: 'Take out the 8 screws', text: 'Use a 3 mm Allen key. Keep the screws together.' },
+  { title: 'Open the lid', text: 'Open it carefully to the left side, and remember that the screen is still attached by the wires.' },
 ]
 
 const SCREWS = [
@@ -15,25 +15,26 @@ const SCREWS = [
 /** One drawing that moves through the four steps. */
 export function OpenBox() {
   const [step, setStep] = useState(0)
-  const [power, setPower] = useState(true)
+  const [off, setOff] = useState(false)
+  const power = step === 0 && !off
 
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      if (step === 0) setPower(!power)
+      if (step === 0) setOff(!off)
     }
   }
 
   function startAgain() {
     setStep(0)
-    setPower(true)
+    setOff(false)
   }
 
   return (
     <div className="card stepper" data-step={step} data-power={power}>
       <div className="stage">
         <svg viewBox="0 -26 460 330" role="group" aria-label={`Step ${step + 1}: ${STEPS[step].title}`}>
-          <g role="switch" tabIndex={step === 0 ? 0 : -1} aria-checked={power} aria-label="Breaker" className="breaker" onClick={() => step === 0 && setPower(!power)} onKeyDown={onKeyDown}>
+          <g role="switch" tabIndex={step === 0 ? 0 : -1} aria-checked={power} aria-label="Breaker" className="breaker" onClick={() => step === 0 && setOff(!off)} onKeyDown={onKeyDown}>
             <rect x="350" y="92" width="64" height="116" rx="10" className="s-box" />
             <rect x="366" y="120" width="32" height="60" rx="6" className="s-paper" />
             <rect x="370" y="124" width="24" height="24" rx="4" className="lever" />
@@ -54,8 +55,8 @@ export function OpenBox() {
           <g className="lid">
             <rect x="50" y="18" width="200" height="264" rx="22" className="s-box" />
             <rect x="84" y="56" width="132" height="124" rx="10" className="screen" />
-            <path className="screen-on" d="M104 128c16-26 28 14 44-8s26 10 48-12" />
-            {SCREWS.map(([x, y]) => (
+            <Screen />
+            {step >= 2 && SCREWS.map(([x, y]) => (
               <circle key={`${x}-${y}`} cx={x} cy={y} r="6" className="hole" />
             ))}
             {SCREWS.map(([x, y], i) => (
@@ -87,7 +88,7 @@ export function OpenBox() {
             Back
           </button>
           {step < 3 ? (
-            <button type="button" className="btn primary" disabled={power} onClick={() => setStep(step + 1)}>
+            <button type="button" className="btn primary" onClick={() => setStep(step + 1)}>
               Next
             </button>
           ) : (
@@ -98,5 +99,34 @@ export function OpenBox() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** What the real screen shows: pH on top, water temperature below, and the output as a ring on the left. */
+function Screen() {
+  const cx = 113
+  const cy = 112
+  const point = (deg: number, r: number) => {
+    const a = (deg * Math.PI) / 180
+    return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`
+  }
+  return (
+    <g className="screen-on">
+      <circle cx={cx} cy={cy} r="17" className="ring" />
+      {[80, 58, 36, 14, -8].map((deg) => (
+        <path key={deg} className="pill" d={`M${point(deg - 7, 22)}A22 22 0 0 1 ${point(deg + 7, 22)}`} />
+      ))}
+      <text x="206" y="96" className="digits">7.2</text>
+      <text x="206" y="130" className="digits">26.1</text>
+      <text x="206" y="106" className="unit">pH</text>
+      <text x="206" y="140" className="unit">°C</text>
+      <text x="96" y="168" className="key">+</text>
+      <text x="111" y="168" className="key">−</text>
+      <text x="140" y="167" className="unit mid">INFO</text>
+      <text x="164" y="167" className="unit mid">SET</text>
+      <circle cx="186" cy="164.5" r="1.8" className="led" />
+      <circle cx="194" cy="164.5" r="1.8" className="led" />
+      <circle cx="202" cy="164.5" r="1.8" className="led" />
+    </g>
   )
 }

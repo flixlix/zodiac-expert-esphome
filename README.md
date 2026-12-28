@@ -1,6 +1,6 @@
 # Zodiac eXPERT in Home Assistant
 
-See and control your Zodiac eXPERT salt chlorinator in Home Assistant. It works over your own Wi-Fi, without a cloud or an account.
+Connect your Zodiac eXPERT salt chlorinator to Home Assistant and control it locally. There is no cloud and no account.
 
 ![The chlorinator connects to a small board with three thin wires. The board sends everything to Home Assistant over Wi-Fi.](docs/images/overview.png)
 
@@ -24,18 +24,19 @@ See and control your Zodiac eXPERT salt chlorinator in Home Assistant. It works 
 
 ## What you need
 
-- A Zodiac eXPERT with a connector called **MODBUS B** inside
-- A [LILYGO T-CAN485](https://github.com/Xinyuan-LilyGO/T-CAN485) board
-- A USB charger and cable for the board
-- A thin cable with three wires, such as alarm cable
-- A flat screwdriver and a 3 mm Allen key
+- A Zodiac eXPERT salt chlorinator
+- A [LILYGO T-CAN485](https://github.com/Xinyuan-LilyGO/T-CAN485), or any other ESP32 with RS485 (see [`boards`](boards))
+- A power supply for the ESP32 board
+- A thin cable with three wires
+- A flat screwdriver and a 3 mm Allen key, to open the box
 - Home Assistant with ESPHome 2026.12 or newer
+- Optional: a 4-pin plug that fits the round plug under the box. With it, you do not have to open the box
 
 ## Step 1: Prepare the board
 
-Do this at your desk, before you open anything.
+You can do this at your desk, before you open anything.
 
-1. In ESPHome, add these four values to your **secrets**. You can copy them from [`secrets.yaml.example`](secrets.yaml.example):
+1. In ESPHome, add these four values to your **secrets**, if they are not there already. You can copy them from [`secrets.yaml.example`](secrets.yaml.example):
 
    | Name | What to enter |
    |---|---|
@@ -44,9 +45,27 @@ Do this at your desk, before you open anything.
    | `fallback_password` | A new password with at least 8 characters |
    | `api_key` | A new key. The [ESPHome website](https://esphome.io/components/api) makes one for you |
 
-2. Create a new device and replace its text with the text from [`pool-chlorinator.yaml`](pool-chlorinator.yaml).
+2. Create a new device and replace the config with the one from [`pool-chlorinator.yaml`](pool-chlorinator.yaml).
 3. Connect the board to your computer with USB and install.
-4. Home Assistant now finds the board. Add it. The values stay empty until the wires are connected.
+4. In Home Assistant, go to **Settings**, then **Devices & services**. The board shows up under "Discovered". Press **Add**. The values stay empty until the wires are connected.
+
+<img src="docs/images/ha-discovered.png" width="344" alt="Home Assistant shows a card named Pool Chlorinator, ESPHome, with the buttons Ignore and Add.">
+
+### Optional: use the round plug
+
+My chlorinator has a round 4-pin plug hanging under the box. It is wired to MODBUS B. If you have a matching plug, connect it to the board and go straight to step 5.
+
+| Wire inside the box | Signal | Board |
+|---|---|---|
+| Black | GND | GND |
+| Green | B(−) | RS_B |
+| Blue | A(+) | RS_A |
+| Red | +12V | ⚠️ **Do not connect** |
+
+> [!WARNING]
+> One of the four pins carries 12 volts, and I do not know which one. Find it with a multimeter before you connect the board. The two pins with about 12 V between them are +12V and GND. The other two are A and B. Then switch the breaker off, connect the board, and switch it on again.
+
+I connected mine inside the box, so I have not tested this way myself. If no values show up, swap A and B.
 
 ## Step 2: Open the box
 
@@ -55,15 +74,15 @@ Do this at your desk, before you open anything.
 1. **Switch off the power** at the breaker. Check that the screen is dark.
 2. **Lift off the front cover.** Press the clips at the top open with a flat screwdriver.
 3. **Take out the 8 screws** with a 3 mm Allen key.
-4. **Open the lid to the left and hold it.** Its wires stay connected, so never let it hang.
+4. **Open the lid** carefully to the left side, and remember that the screen is still attached by the wires.
 
 ## Step 3: Find MODBUS B
 
 ![MODBUS B is at the lower left, on the small green board under the black block.](docs/images/find-modbus.png)
 
-There are two similar connectors next to each other. Use the one with **MODBUS B** printed above it.
+MODBUS A right next to it looks the same, so check the name printed on the board. If your box has no connector called MODBUS B, close it again. This guide is not for your model.
 
-Are there already four wires in it? They go to the round plug under the box. If you do not use that plug, take a photo and then remove the wires.
+Are there already four wires in it? They go to the round plug under the box. The easiest way is to use that plug. If you want to connect your cable here instead, take a photo and then remove the four wires.
 
 ## Step 4: Connect three wires
 
@@ -74,14 +93,14 @@ Are there already four wires in it? They go to the round plug under the box. If 
 | GND | GND |
 | B(−) | RS_B |
 | A(+) | RS_A |
-| +12V | Leave empty |
+| +12V | ⚠️ **Do not connect.** 12 V can break the board |
 
-The order is different on the two sides, so go by the printed names.
+The order is different on the two sides, so go by the printed names. Any wire colors are fine.
 
 ## Step 5: Close it and check
 
 1. Put the lid and all 8 screws back.
-2. Plug the board into its USB charger.
+2. Connect the board to its power supply.
 3. Switch the breaker back on.
 4. After about a minute, you should see pH and water temperature in Home Assistant.
 
@@ -91,7 +110,7 @@ Compare them with the chlorinator's own screen. They should match.
 
 | What you see | What to try |
 |---|---|
-| The board is offline | Check the USB charger and your Wi-Fi password |
+| The board is offline | Check its power supply and your Wi-Fi password |
 | The board is online, but there are no values | Check that A and B are not swapped, and that you used MODBUS B |
 | "No flow" is on | This is normal while the pool pump is off |
 | Salt is empty | This is normal while no chlorine is being made |
@@ -103,6 +122,12 @@ Compare them with the chlorinator's own screen. They should match.
 - **"Salt too high" can flash up** for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.
 - **Do not use this as a safety system.** The chlorinator's own protection must keep working.
 
+## My automations and dashboard
+
+![My pool page in Home Assistant. The two curves on the right are examples.](docs/images/dashboard.png)
+
+The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
+
 ## For the curious
 
 <details>
@@ -113,6 +138,8 @@ Compare them with the chlorinator's own screen. They should match.
 | `pool-chlorinator.yaml` | The short text you paste into ESPHome |
 | `zodiac-expert.yaml` | Everything about the chlorinator |
 | `boards/lilygo-t-can485.yaml` | Everything about the board |
+| `home-assistant/` | My automations and my dashboard |
+| `site/` | The guide as a website |
 
 For another board, copy the file in `boards`, change the pins and keep the id `rs485`.
 

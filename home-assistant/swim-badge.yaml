@@ -1,0 +1,11 @@
+type: custom:mushroom-template-badge
+entity: sensor.pool_swim
+content: |-
+  {{ {'great':'Pool is great','chilly':'Pool is chilly','cold':'Pool is cold','storm':'Storm, no swimming','check':'Check pool water'}.get(states(entity),'Pool: no reading') }}
+icon: |-
+  {{ {'great':'mdi:swim','chilly':'mdi:swim','cold':'mdi:snowflake','storm':'mdi:weather-lightning','check':'mdi:water-alert'}.get(states(entity),'mdi:pool') }}
+color: |-
+  {{ {'great':'green','chilly':'amber','cold':'blue','storm':'purple','check':'red'}.get(states(entity),'grey') }}
+tap_action:
+  action: navigate
+  navigation_path: /dashboard-pool/pool

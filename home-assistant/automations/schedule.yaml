@@ -1,0 +1,28 @@
+alias: Pool Pump Daily Schedule
+description: 'Follows "Pool Pump Expected": every day 20:00 to 00:00. In the pool season also 07:00 to 11:00, and until 13:00 in a heatwave. Also runs for frost protection.'
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_expected
+    from: 'off'
+    to: 'on'
+    id: start
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_expected
+    from: 'on'
+    to: 'off'
+    id: stop
+conditions: []
+actions:
+  - if:
+      - condition: trigger
+        id:
+          - start
+    then:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.pool_pump
+    else:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.pool_pump
+mode: queued

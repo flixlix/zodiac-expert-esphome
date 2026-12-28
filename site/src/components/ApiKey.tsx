@@ -13,7 +13,7 @@ export function ApiKey() {
   return (
     <div className="card key">
       <div>
-        <span className="label">A fresh api_key for you</span>
+        <span className="label">New api_key</span>
         <code>{key || ' '}</code>
       </div>
       <div className="actions">

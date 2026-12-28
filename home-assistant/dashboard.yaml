@@ -1,0 +1,457 @@
+# Needs the Mushroom cards from HACS.
+title: Pool
+views:
+  - type: sections
+    max_columns: 4
+    title: Pool
+    path: pool
+    icon: mdi:pool
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Water
+            heading_style: title
+            icon: mdi:pool
+          - type: custom:mushroom-template-card
+            entity: sensor.pool_problems
+            primary: Pool needs attention
+            secondary: |-
+              {% set texts = {
+                'relay': 'Pump relay offline: the pump cannot be switched and its schedule will not work. Check the smart switch and its Wi-Fi.',
+                'meter': 'Power meter offline: I cannot see whether the pump is really running. Check the meter and its Wi-Fi.',
+                'board': 'Pool sensor offline: no readings from the chlorinator. Check the small board, its charger and the Wi-Fi.',
+                'chlorinator': 'Chlorinator not responding: the pump is running, but the chlorinator does not answer. Check its power and cable.',
+                'flow': 'No water flow: the pump is on, but no water reaches the chlorinator. Check the valves, filter and water level.',
+                'ph_empty': 'pH minus is empty: refill the pH minus bucket.',
+                'ph_stop': 'pH dosing stopped: the pH target was not reached in time. Check the pH minus bucket and hose, then reset it on the chlorinator screen.',
+                'ph_high': 'pH is too high: test the water by hand before swimming.',
+                'ph_low': 'pH is too low: test the water by hand before swimming.',
+                'salt_low': 'Not enough salt: test the salt level, then top it up to about 5 g/L.',
+                'salt_high': 'Too much salt: test the salt level.',
+                'cell': 'Check the chlorine cell: the cell may need cleaning or replacing.',
+                'hot': 'Water is too hot: check the water temperature.',
+                'cold': 'Water is too cold: the chlorinator does not work well in very cold water.',
+                'other': 'Chlorinator alarm: check the chlorinator screen for details.',
+                'chlorine_off': 'Chlorine is still off: the output has been 0% for a day. Raise it on the pool page when you want chlorine again.'
+              } %}
+              {% for c in states(entity).split(',') if c in texts -%}
+              • {{ texts[c] }}
+              {% endfor %}
+            icon: mdi:alert-circle
+            color: red
+            multiline_secondary: true
+            grid_options:
+              columns: full
+            tap_action:
+              action: none
+            visibility:
+              - condition: numeric_state
+                entity: sensor.pool_problem_count
+                above: 0
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.pool_chlorinator_producing_chlorine
+            primary: |-
+              {% set sw = states('switch.pool_pump') %}
+              {% set w = states('sensor.pool_pump_power') %}
+              {% set lost = sw not in ['on','off'] %}
+              {% set run = sw == 'on' or (lost and is_number(w) and w | float > 300) %}
+              {% set off = sw == 'off' or (lost and is_number(w) and w | float <= 300) %}
+              {% if is_state('binary_sensor.pool_chlorinator_chlorinator_connected','on') and is_state(entity,'on') and not off %}Making chlorine
+              {% elif is_state(entity,'on') and off and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=1) %}Chlorine without the pump
+              {% elif off %}Pool is resting
+              {% elif run %}{{ 'Water is circulating' if is_state('binary_sensor.pool_chlorinator_no_flow','off') else 'Pump is running' }}
+              {% else %}Pump status unknown
+              {% endif %}
+            secondary: |-
+              {% set sw = states('switch.pool_pump') %}
+              {% set w = states('sensor.pool_pump_power') %}
+              {% set lost = sw not in ['on','off'] %}
+              {% set run = sw == 'on' or (lost and is_number(w) and w | float > 300) %}
+              {% set off = sw == 'off' or (lost and is_number(w) and w | float <= 300) %}
+              {% if not is_state('binary_sensor.pool_chlorinator_chlorinator_connected','on') %}No chlorinator readings
+              {% elif is_state(entity,'on') and not off %}{{ states('sensor.pool_chlorinator_chlorine_production', with_unit=True, rounded=True) }} · {{ states('sensor.pool_chlorinator_chlorine_output', with_unit=True, rounded=True) }}
+              {% elif is_state(entity,'on') and off and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=1) %}Switch the chlorinator off if this lasts
+              {% elif off %}Pump is off
+              {% elif run %}{{ 'Chlorine is set to 0%' if states('number.pool_chlorinator_chlorine_output_setpoint') | float(1) == 0 else 'No chlorine right now' }}
+              {% else %}Check the pump relay
+              {% endif %}
+            icon: |-
+              {% set sw = states('switch.pool_pump') %}
+              {% set w = states('sensor.pool_pump_power') %}
+              {% set lost = sw not in ['on','off'] %}
+              {% set run = sw == 'on' or (lost and is_number(w) and w | float > 300) %}
+              {% set off = sw == 'off' or (lost and is_number(w) and w | float <= 300) %}
+              {% if is_state(entity,'on') and not off %}mdi:shimmer
+              {% elif is_state(entity,'on') and off and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=1) %}mdi:alert
+              {% elif run %}mdi:waves
+              {% elif off %}mdi:sleep
+              {% else %}mdi:help-circle-outline
+              {% endif %}
+            color: |-
+              {% set sw = states('switch.pool_pump') %}
+              {% set w = states('sensor.pool_pump_power') %}
+              {% set lost = sw not in ['on','off'] %}
+              {% set run = sw == 'on' or (lost and is_number(w) and w | float > 300) %}
+              {% set off = sw == 'off' or (lost and is_number(w) and w | float <= 300) %}
+              {% if is_state(entity,'on') and not off %}cyan
+              {% elif is_state(entity,'on') and off and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=1) %}red
+              {% elif run %}blue
+              {% else %}grey
+              {% endif %}
+            features_position: bottom
+            grid_options:
+              columns: full
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.pool_chlorinator_water_temperature
+            primary: |-
+              {% set live = states(entity) %}
+              {% set last = states('input_number.pool_last_temperature') %}
+              {% set v = live if is_state('binary_sensor.pool_pump_running','on') and is_number(live) else last %}{{ ('%.1f' | format(v | float)) ~ ' °C' if is_number(v) else '–' }}
+            secondary: |-
+              {% set v = states(entity) %}
+              {% if not is_number(v) %}Water
+              {% elif not is_state('binary_sensor.pool_pump_settled','on') %}Water
+              {% else %}
+                {% set v = v | float %}{{ 'Freezing' if v < 10 else 'Cold' if v < 20 else 'Fresh' if v < 25 else 'Perfect' if v < 30 else 'Very warm' }}
+              {% endif %}
+            icon: mdi:pool-thermometer
+            color: |-
+              {% set v = states(entity) %}
+              {% if not is_number(v) %}grey
+              {% elif not is_state('binary_sensor.pool_pump_settled','on') %}grey
+              {% else %}
+                {% set v = v | float %}{{ 'indigo' if v < 10 else 'blue' if v < 20 else 'light-blue' if v < 25 else 'teal' if v < 30 else 'orange' }}
+              {% endif %}
+            vertical: true
+            features_position: bottom
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.pool_chlorinator_ph
+            primary: |-
+              {% set live = states(entity) %}
+              {% set last = states('input_number.pool_last_ph') %}
+              {% set v = live if is_state('binary_sensor.pool_pump_running','on') and is_number(live) else last %}{{ ('%.2f' | format(v | float)) ~ '' if is_number(v) else '–' }}
+            secondary: |-
+              {% set wait = is_state('binary_sensor.pool_pump_running','on') and not is_state('binary_sensor.pool_pump_settled','on') and is_number(states(entity)) %}
+              {% if wait %}Settling in
+              {% else %}
+                {% set v = states(entity) %}
+                {% if not is_number(v) %}pH
+                {% elif not is_state('binary_sensor.pool_pump_settled','on') %}pH
+                {% else %}
+                  {% set v = v | float %}
+                  {% if 7.0 <= v <= 7.4 %}pH · ideal
+                  {% elif v < 7.0 %}pH · low
+                  {% elif v <= 7.6 %}pH · fine
+                  {% else %}pH · high
+                  {% endif %}
+                {% endif %}
+              {% endif %}
+            icon: "{% set wait = is_state('binary_sensor.pool_pump_running','on') and not is_state('binary_sensor.pool_pump_settled','on') and is_number(states(entity)) %}{{ 'mdi:timer-sand' if wait else 'mdi:ph' }}"
+            color: |-
+              {% set wait = is_state('binary_sensor.pool_pump_running','on') and not is_state('binary_sensor.pool_pump_settled','on') and is_number(states(entity)) %}
+              {% if wait %}grey
+              {% else %}
+                {% set v = states(entity) %}
+                {% if not is_number(v) %}grey
+                {% elif not is_state('binary_sensor.pool_pump_settled','on') %}grey
+                {% else %}
+                  {% set v = v | float %}{{ 'green' if 7.0 <= v <= 7.6 else 'amber' if 6.8 <= v <= 7.8 else 'red' }}
+                {% endif %}
+              {% endif %}
+            vertical: true
+            features_position: bottom
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.pool_chlorinator_salt
+            primary: |-
+              {% set live = states(entity) %}
+              {% set last = states('input_number.pool_last_salt') %}
+              {% set v = live if is_state('binary_sensor.pool_pump_running','on') and is_number(live) else last %}{{ ('%.2f' | format(v | float)) ~ ' g/L' if is_number(v) else '–' }}
+            secondary: |-
+              {% set v = states(entity) %}
+              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
+              {% set making = c is not none and c.state == 'on' %}
+              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}
+              {% if wait %}Settling in
+              {% elif not is_number(v) %}Salt
+              {% else %}
+                {% set v = v | float %}{{ 'Salt · ideal' if 4 <= v <= 6 else 'Salt · low' if v < 4 else 'Salt · fine' if v <= 8 else 'Salt · high' }}
+              {% endif %}
+            icon: |-
+              {% set v = states(entity) %}
+              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
+              {% set making = c is not none and c.state == 'on' %}
+              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}{{ 'mdi:timer-sand' if wait else 'mdi:shaker-outline' }}
+            color: |-
+              {% set v = states(entity) %}
+              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
+              {% set making = c is not none and c.state == 'on' %}
+              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}
+              {% if wait or not is_number(v) %}grey
+              {% else %}
+                {% set v = v | float %}{{ 'green' if 4 <= v <= 8 else 'amber' if 2.5 <= v <= 10 else 'red' }}
+              {% endif %}
+            vertical: true
+            features_position: bottom
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: more-info
+          - type: heading
+            heading: Controls
+            heading_style: title
+            icon: mdi:tune
+          - type: tile
+            entity: switch.pool_pump
+            vertical: false
+            features_position: inline
+            features:
+              - type: toggle
+            grid_options:
+              columns: full
+            icon: mdi:pump
+          - type: tile
+            entity: number.pool_chlorinator_chlorine_output_setpoint
+            name: Chlorine Output
+            icon: mdi:water-percent
+            color: cyan
+            vertical: false
+            features:
+              - type: numeric-input
+                style: slider
+            features_position: bottom
+            grid_options:
+              columns: full
+          - type: tile
+            entity: number.pool_chlorinator_ph_setpoint
+            name: pH Target
+            icon: mdi:ph
+            color: green
+            vertical: false
+            features:
+              - type: numeric-input
+                style: buttons
+            features_position: bottom
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Care
+            heading_style: title
+            icon: mdi:hand-water
+          - type: tile
+            entity: sensor.pool_ph_minus_left
+            name: pH Minus Left
+            icon: mdi:bucket
+            color: purple
+            vertical: false
+            features_position: bottom
+            features:
+              - type: bar-gauge
+                min: 0
+                max: 100
+            grid_options:
+              columns: full
+          - type: tile
+            entity: input_button.pool_ph_minus_refilled
+            name: Bucket Refilled
+            icon: mdi:bucket
+            color: purple
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.pool_ph_minus_refilled
+              confirmation:
+                text: Did you fill the pH minus bucket?
+            icon_tap_action:
+              action: none
+          - type: tile
+            entity: input_button.pool_filter_cleaned
+            name: Filter Cleaned
+            icon: mdi:air-filter
+            color: teal
+            hide_state: true
+            grid_options:
+              columns: 6
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.pool_filter_cleaned
+              confirmation:
+                text: Did you clean the filter?
+            icon_tap_action:
+              action: none
+          - type: heading
+            heading: Energy
+            heading_style: title
+            icon: mdi:lightning-bolt
+          - type: tile
+            entity: sensor.pool_pump_energy_today
+            name: Today
+            icon: mdi:lightning-bolt
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.pool_pump_energy_this_month
+            name: This Month
+            icon: mdi:calendar-month
+            grid_options:
+              columns: 6
+          - type: statistics-graph
+            entities:
+              - sensor.pool_pump_power
+            days_to_show: 2
+            period: hour
+            chart_type: line
+            stat_types:
+              - mean
+              - min
+            hide_legend: true
+            logarithmic_scale: false
+      - type: grid
+        cards:
+          - type: heading
+            heading: Last Week
+            heading_style: title
+            icon: mdi:chart-line
+          - type: statistics-graph
+            title: pH
+            entities:
+              - sensor.pool_water_ph
+            days_to_show: 7
+            period: 5minute
+            stat_types:
+              - mean
+            chart_type: line
+            hide_legend: true
+            logarithmic_scale: false
+            grid_options:
+              columns: full
+          - type: statistics-graph
+            title: Water Temperature
+            entities:
+              - sensor.pool_water_temperature
+            days_to_show: 7
+            period: 5minute
+            stat_types:
+              - mean
+            chart_type: line
+            hide_legend: true
+            logarithmic_scale: false
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Automations
+            heading_style: title
+            icon: mdi:robot
+          - type: tile
+            entity: automation.pool_pump_daily_schedule
+            name: Schedule
+            icon: mdi:clock-outline
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_chlorinator_safety_stop
+            name: Safety Stop
+            icon: mdi:shield-check
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_problem_alert
+            name: Problem Alert
+            icon: mdi:alert-circle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_pump_did_not_start
+            name: Did Not Start
+            icon: mdi:pump-off
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_pump_left_running
+            name: Left Running
+            icon: mdi:pump
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_frost_protection
+            name: Frost
+            icon: mdi:snowflake
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_heatwave_mode
+            name: Heatwave
+            icon: mdi:sun-thermometer
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_chlorine_by_temperature
+            name: Auto Chlorine
+            icon: mdi:water-percent
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_ph_drift_warning
+            name: pH Drift
+            icon: mdi:ph
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_filter_check
+            name: Filter Check
+            icon: mdi:air-filter
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: automation.pool_ph_minus_forecast
+            name: pH Minus
+            icon: mdi:bucket
+            grid_options:
+              columns: 6
+          - type: heading
+            heading: Chlorinator Details
+            heading_style: title
+            icon: mdi:chip
+          - type: tile
+            entity: sensor.pool_chlorinator_cell_current
+            name: Cell Current
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.pool_chlorinator_cell_voltage
+            name: Cell Voltage
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.pool_chlorinator_cell_running_hours
+            name: Cell Hours
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.pool_chlorinator_ph_pump_running_hours
+            name: pH Pump Hours
+            vertical: false
+            features_position: bottom

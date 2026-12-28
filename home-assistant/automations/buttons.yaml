@@ -1,0 +1,90 @@
+alias: Pool Buttons
+description: Handles the buttons in pool messages and on the pool page.
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: POOL_PUMP_ON
+    id: PUMP_ON
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: POOL_PUMP_OFF
+    id: PUMP_OFF
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: POOL_REFILLED
+    id: REFILLED
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: POOL_FILTER_CLEANED
+    id: FILTER_CLEANED
+  - trigger: state
+    entity_id: input_button.pool_ph_minus_refilled
+    not_to:
+      - unavailable
+      - unknown
+    not_from:
+      - unavailable
+    id: REFILLED
+  - trigger: state
+    entity_id: input_button.pool_filter_cleaned
+    not_to:
+      - unavailable
+      - unknown
+    not_from:
+      - unavailable
+    id: FILTER_CLEANED
+conditions: []
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: PUMP_ON
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.pool_pump
+      - conditions:
+          - condition: trigger
+            id: PUMP_OFF
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.pool_pump
+      - conditions:
+          - condition: trigger
+            id: REFILLED
+          - condition: template
+            value_template: "{{ is_number(states('sensor.pool_chlorinator_ph_pump_running_hours')) }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_ph_minus_start_hours
+            data:
+              value: "{{ states('sensor.pool_chlorinator_ph_pump_running_hours') | float }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.pool_ph_minus_bucket_filled
+            data:
+              timestamp: "{{ now().timestamp() }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.pool_ph_minus_warning_sent
+      - conditions:
+          - condition: trigger
+            id: FILTER_CLEANED
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_filter_normal_power
+            data:
+              value: 0
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_filter_low_nights
+            data:
+              value: 0
+mode: queued

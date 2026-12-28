@@ -1,0 +1,26 @@
+alias: Pool pH Minus Forecast
+description: Learns how fast pH minus is used and warns about one week before the bucket is empty, or at 15% left. One warning per bucket.
+triggers:
+  - trigger: state
+    entity_id: sensor.pool_ph_minus_left
+conditions:
+  - condition: state
+    entity_id: input_boolean.pool_ph_minus_warning_sent
+    state: 'off'
+  - condition: template
+    value_template: |-
+      {% set l = states('sensor.pool_ph_minus_left') %}
+      {% set d = (now().timestamp() - state_attr('input_datetime.pool_ph_minus_bucket_filled','timestamp') | float(0)) / 86400 %}
+      {% set u = states('sensor.pool_chlorinator_ph_pump_running_hours') | float(0) - states('input_number.pool_ph_minus_start_hours') | float(0) %}
+      {% set cap = states('input_number.pool_ph_minus_bucket_hours') | float(15) %}{{ is_number(l) and (l | float <= 15 or (u >= 3 and d > 0 and (cap - u) / (u / d) <= 7)) }}
+actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.pool_ph_minus_warning_sent
+  - action: script.turn_on
+    target:
+      entity_id: script.pool_notify
+    data:
+      variables:
+        codes: bucket
+mode: single

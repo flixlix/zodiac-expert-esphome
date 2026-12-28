@@ -1,0 +1,51 @@
+alias: Pool Chlorinator Safety Stop
+description: 'Sets the chlorine output to 0% if chlorine is made for 1 minute while the pump is not running, or while the pump switch and power meter have both been offline for 5 minutes. A backup only: it needs Wi-Fi, the board and Home Assistant.'
+triggers:
+  - trigger: template
+    value_template: "{% set p = states('sensor.pool_pump_power') %}{{ is_state('binary_sensor.pool_chlorinator_producing_chlorine', 'on')    and ((p | float < 300) if is_number(p) else is_state('switch.pool_pump', 'off')) }}"
+    for:
+      minutes: 1
+    id: pump_not_running
+  - trigger: template
+    value_template: "{% set off = ['unavailable','unknown'] %}{{ is_state('binary_sensor.pool_chlorinator_producing_chlorine','on') and states.switch.pool_pump is not none and states('switch.pool_pump') in off and states.sensor.pool_pump_power is not none and states('sensor.pool_pump_power') in off }}"
+    for:
+      minutes: 5
+    id: pump_unknown
+conditions: []
+actions:
+  - alias: Remember the current output
+    variables:
+      previous: "{{ states('number.pool_chlorinator_chlorine_output_setpoint') }}"
+  - alias: Stop chlorine production
+    action: number.set_value
+    target:
+      entity_id: number.pool_chlorinator_chlorine_output_setpoint
+    data:
+      value: 0
+    continue_on_error: true
+  - alias: Wait up to 45 seconds for it to stop
+    wait_template: "{{ is_state('binary_sensor.pool_chlorinator_producing_chlorine', 'off') }}"
+    timeout:
+      seconds: 45
+    continue_on_timeout: true
+  - alias: Send a message
+    action: notify.mobile_app_your_phone
+    data:
+      title: "{{ 'Pool chlorinator stopped' if wait.completed else 'Pool chlorinator did NOT stop' }}"
+      message: |-
+        {% if (trigger.id | default('')) == 'pump_unknown' %}
+          {% set was = (previous | int) ~ '%' if is_number(previous) else 'its old value' %}
+          {% if wait.completed %}The pump relay and power meter have been offline for 5 minutes, so I cannot tell if the pump is running. I set the chlorine output to 0% to be safe. When they are back, set it to {{ was }} again.
+          {% else %}The pump relay and power meter are offline and I could not stop the chlorinator. Check that the pump is running, or switch the chlorinator off at the breaker.
+          {% endif %}
+        {% else %}
+          {% set was = (previous | int) ~ '%' if is_number(previous) else 'its old value' %}
+          {% if wait.completed %}It was making chlorine while the pump was not running, so I set the output to 0%. Check the flow switch, then set it back to {{ was }}.
+          {% else %}It is still making chlorine while the pump is not running. Switch it off at the breaker now.
+          {% endif %}
+        {% endif %}
+      data:
+        tag: pool-chlorinator-safety
+        push:
+          interruption-level: time-sensitive
+mode: single

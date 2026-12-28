@@ -1,19 +1,37 @@
-import type { ReactNode } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 
 import config from '../../../pool-chlorinator.yaml?raw'
 import { ApiKey } from '../components/ApiKey'
 import { Checklist } from '../components/Checklist'
 import { CopyButton } from '../components/CopyButton'
-import { FindModbus } from '../components/FindModbus'
-import { Gauge } from '../components/Gauge'
+import { Gauge, type Stop } from '../components/Gauge'
+import { Fold, Note, PageTitle, REPO, Section, WarnIcon, Warning } from '../components/Layout'
 import { OpenBox } from '../components/OpenBox'
+import { Photo } from '../components/Photo'
 import { PumpDemo } from '../components/PumpDemo'
-import { WiringPractice } from '../components/WiringPractice'
+import { WiringDiagram } from '../components/WiringDiagram'
+import haDiscovered from '../images/ha-discovered.webp'
+import haValues from '../images/ha-values.webp'
+import modbusClose from '../images/modbus-close.webp'
+import openBox from '../images/open-box.webp'
+import roundPlug from '../images/round-plug.webp'
 
 export const Route = createFileRoute('/')({ component: Guide })
 
-const REPO = 'https://github.com/flixlix/zodiac-expert-esphome'
+const STOPS: Stop[] = [
+  { id: 'start', label: 'Start' },
+  { id: 'safety', label: 'Read this first' },
+  { id: 'parts', label: 'What you need' },
+  { id: 'prepare', label: 'Prepare the board', step: 1 },
+  { id: 'plug', label: 'Use the round plug' },
+  { id: 'open', label: 'Open the box', step: 2 },
+  { id: 'find', label: 'Find MODBUS B', step: 3 },
+  { id: 'connect', label: 'Connect three wires', step: 4 },
+  { id: 'check', label: 'Close and check', step: 5 },
+  { id: 'help', label: 'It does not work?' },
+  { id: 'know', label: 'Good to know' },
+  { id: 'more', label: 'For the curious' },
+]
 
 const RULES = [
   ['Power off first', 'Switch off the breaker. The screen must be dark before you open the box.', true],
@@ -43,22 +61,18 @@ const REGISTERS = [
 function Guide() {
   return (
     <div className="page">
-      <Gauge />
+      <Gauge stops={STOPS} />
       <main>
         <header id="start">
-          <div className="title">
-            <h1>Zodiac eXPERT in Home Assistant</h1>
-            <a href={REPO}>GitHub</a>
-          </div>
+          <PageTitle>Zodiac eXPERT in Home Assistant</PageTitle>
           <p className="lead">
-            See and control your salt chlorinator from your phone. All it takes is a small board and three thin wires.
-            It works over your own Wi-Fi, without a cloud or an account.
+            Connect your salt chlorinator to Home Assistant and control it locally. All it takes is a small board and
+            three thin wires. There is no cloud and no account. With the Home Assistant app, it also works on your phone.
           </p>
-          <Note>Go on, switch the pump on.</Note>
+          <Note>Try it: switch the pump on.</Note>
           <PumpDemo />
           <p className="hint">
-            A demo with example values, sped up. The lesson is real: with the pump off, you see the water standing in the
-            pipe, not your pool.
+            A demo with example values, sped up. With the pump off, you see the water standing in the pipe, not your pool.
           </p>
         </header>
 
@@ -78,36 +92,34 @@ function Guide() {
         </Section>
 
         <Section id="parts" title="What you need">
-          <Note>Tick them off. The list remembers.</Note>
           <Checklist
-            id="zodiac-guide-parts"
+            id="zodiac-guide-parts-2"
             items={[
-              <>A Zodiac eXPERT with a connector called <b>MODBUS B</b> inside</>,
-              <>A <a href="https://github.com/Xinyuan-LilyGO/T-CAN485">LILYGO T-CAN485</a> board</>,
-              'A USB charger and cable for the board',
-              'A thin cable with three wires, such as alarm cable',
-              'A flat screwdriver',
-              'A 3 mm Allen key',
+              'A Zodiac eXPERT salt chlorinator',
+              <>A <a href="https://github.com/Xinyuan-LilyGO/T-CAN485">LILYGO T-CAN485</a>, or <a href="#other-board">any other ESP32 with RS485</a></>,
+              'A power supply for the ESP32 board',
+              'A thin cable with three wires',
+              'A flat screwdriver and a 3 mm Allen key, to open the box',
               'Home Assistant with ESPHome 2026.12 or newer',
+              <>Optional: a 4-pin plug that fits the <a href="#plug">round plug under the box</a>. With it, you do not have to open the box.</>,
             ]}
           />
         </Section>
 
         <Section id="prepare" step={1} title="Prepare the board">
-          <p>Do this at your desk, before you open anything.</p>
+          <p>You can do this at your desk, before you open anything.</p>
           <h3>Add four secrets</h3>
-          <p>In ESPHome, open your secrets and add these four values:</p>
+          <p>In ESPHome, open your secrets and add these four values, if they are not there already:</p>
           <dl className="secrets">
             <dt>wifi_ssid</dt><dd>The name of your Wi-Fi</dd>
             <dt>wifi_password</dt><dd>Your Wi-Fi password</dd>
             <dt>fallback_password</dt><dd>A new password with at least 8 characters</dd>
             <dt>api_key</dt><dd>A new key, like the one below</dd>
           </dl>
-          <Note>Made in your browser. It never leaves this page.</Note>
           <ApiKey />
           <h3>Install it</h3>
           <ol className="steps">
-            <li>Create a new device in ESPHome and replace its text with this:</li>
+            <li>Create a new device in ESPHome and replace the config with this:</li>
           </ol>
           <div className="code card">
             <CopyButton text={config} label="Copy" />
@@ -115,8 +127,39 @@ function Guide() {
           </div>
           <ol className="steps" start={2}>
             <li>Connect the board to your computer with USB and install.</li>
-            <li>Home Assistant finds the board. Add it. The values stay empty until the wires are connected.</li>
+            <li>
+              In Home Assistant, go to <b>Settings</b>, then <b>Devices &amp; services</b>. The board shows up under
+              “Discovered”. Press <b>Add</b>.
+            </li>
           </ol>
+          <Photo src={haDiscovered} width={344} height={260} alt="Home Assistant shows a card named Pool Chlorinator, ESPHome, with the buttons Ignore and Add." caption="This is what you should see. The values stay empty until the wires are connected." />
+        </Section>
+
+        <Section id="plug" title="Use the round plug" optional>
+          <p>
+            My chlorinator has a round 4-pin plug hanging under the box. It is wired to MODBUS B. If you have a matching
+            plug, connect it to the board and go straight to <a href="#check">step 5</a>. You do not have to open the box.
+          </p>
+          <Photo src={roundPlug} width={751} height={605} alt="A black round plug with four small holes, under the chlorinator." marks={[{ x: 48, y: 42, w: 24, h: 31, label: 'Round plug', below: true }]} />
+          <div className="table">
+            <table>
+              <thead><tr><th>Wire inside the box</th><th>Signal</th><th>Board</th></tr></thead>
+              <tbody>
+                <tr><td>Black</td><td>GND</td><td>GND</td></tr>
+                <tr><td>Green</td><td>B(−)</td><td>RS_B</td></tr>
+                <tr><td>Blue</td><td>A(+)</td><td>RS_A</td></tr>
+                <tr className="danger"><td>Red</td><td>+12V</td><td><WarnIcon />Do not connect</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <Warning>
+            One of the four pins carries 12 volts, and I do not know which one. Find it with a multimeter before you
+            connect the board. The two pins with about 12 V between them are +12V and GND. The other two are A and B. Then switch
+            the breaker off, connect the board, and switch it on again.
+          </Warning>
+          <p className="hint">
+            I connected mine inside the box, so I have not tested this way myself. If no values show up, swap A and B.
+          </p>
         </Section>
 
         <Section id="open" step={2} title="Open the box">
@@ -124,18 +167,31 @@ function Guide() {
         </Section>
 
         <Section id="find" step={3} title="Find MODBUS B">
-          <p>There are two connectors that look the same. Can you find the right one?</p>
-          <FindModbus />
+          <p>
+            It is at the lower left, on the small green board under the black block. MODBUS A right next to it looks the
+            same, so check the name printed on the board.
+          </p>
+          <div className="photos">
+            <Photo src={openBox} width={1000} height={1814} alt="The open box. A large transformer at the top, the small green board at the lower left, the power board at the lower right." marks={[
+              { x: 21, y: 59, w: 26, h: 11, label: 'Here', below: true },
+              { x: 66, y: 59, w: 23, h: 25, label: '230 V', tone: 'warn' },
+            ]} />
+            <Photo src={modbusClose} width={1026} height={1063} alt="The small green board up close. Two green connectors, MODBUS A on the left and MODBUS B on the right." marks={[
+              { x: 6.5, y: 60.5, w: 35.5, h: 24, label: 'Not this one', tone: 'off' },
+              { x: 55.5, y: 60.5, w: 37.5, h: 24, label: 'MODBUS B' },
+            ]} />
+          </div>
+          <p>If your box has no connector called MODBUS B, close it again. This guide is not for your model.</p>
           <h3>Four wires already there?</h3>
           <p>
-            They go to the round plug under the box. If you do not use that plug, take a photo and then remove the wires.
+            They go to the <a href="#plug">round plug</a> under the box. The easiest way is to use that plug. If you want
+            to connect your cable here instead, take a photo and then remove the four wires.
           </p>
         </Section>
 
         <Section id="connect" step={4} title="Connect three wires">
-          <p>Practice here first. The order is different on the two sides, so go by the printed names.</p>
-          <Note>Mistakes are free here.</Note>
-          <WiringPractice />
+          <p>The order is different on the two sides, so go by the printed names. Any wire colors are fine.</p>
+          <WiringDiagram />
           <div className="table">
             <table>
               <thead><tr><th>Chlorinator</th><th>Board</th></tr></thead>
@@ -143,7 +199,7 @@ function Guide() {
                 <tr><td>GND</td><td>GND</td></tr>
                 <tr><td>B(−)</td><td>RS_B</td></tr>
                 <tr><td>A(+)</td><td>RS_A</td></tr>
-                <tr><td>+12V</td><td>Leave empty</td></tr>
+                <tr className="danger"><td>+12V</td><td><WarnIcon />Do not connect. 12 V can break the board.</td></tr>
               </tbody>
             </table>
           </div>
@@ -152,15 +208,19 @@ function Guide() {
         <Section id="check" step={5} title="Close and check">
           <ol className="steps">
             <li>Put the lid and all 8 screws back.</li>
-            <li>Plug the board into its USB charger.</li>
+            <li>Connect the board to its power supply.</li>
             <li>Switch the breaker back on.</li>
             <li>After about a minute, pH and water temperature show up in Home Assistant.</li>
           </ol>
+          <Photo src={haValues} width={342} height={394} alt="The device page in Home Assistant with values such as chlorine output and pH." caption="The device page in Home Assistant, with example values." />
           <p>Compare them with the screen of the chlorinator. They should match.</p>
+          <p>
+            Want more? <Link to="/extras">See my automations and my dashboard</Link>, ready to copy.
+          </p>
         </Section>
 
         <Section id="help" title="It does not work?">
-          <Fold q="The board is offline">Check the USB charger and your Wi-Fi password.</Fold>
+          <Fold q="The board is offline">Check its power supply and your Wi-Fi password.</Fold>
           <Fold q="The board is online, but there are no values">
             Check that A and B are not swapped, and that you used MODBUS B, not MODBUS A.
           </Fold>
@@ -192,8 +252,8 @@ function Guide() {
             On a real chlorinator: all values, changing the chlorine output, and the alarms “no flow” and “salt too high”.
             Not yet: changing the pH target, and the other alarms.
           </Fold>
-          <Fold q="Another board?">
-            Copy the file in the <a href={`${REPO}/tree/main/boards`}>boards folder</a>, change the pins, and keep the id <code>rs485</code>.
+          <Fold q="Another board?" id="other-board">
+            Any ESP32 board with RS485 should work. I only tested the T-CAN485. Copy the file in the <a href={`${REPO}/tree/main/boards`}>boards folder</a>, change the pins, and keep the id <code>rs485</code>.
           </Fold>
         </Section>
 
@@ -210,27 +270,3 @@ function Guide() {
   )
 }
 
-function Section(props: { id: string; title: string; step?: number; children: ReactNode }) {
-  return (
-    <section id={props.id}>
-      <h2>
-        {props.step && <span className="depth"><span className="sr">Step </span>{props.step}</span>}
-        {props.title}
-      </h2>
-      {props.children}
-    </section>
-  )
-}
-
-function Note({ children }: { children: ReactNode }) {
-  return <p className="note">{children}</p>
-}
-
-function Fold({ q, children }: { q: string; children: ReactNode }) {
-  return (
-    <details>
-      <summary>{q}</summary>
-      <div>{children}</div>
-    </details>
-  )
-}

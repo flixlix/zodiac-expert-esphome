@@ -1,0 +1,24 @@
+alias: Pool pH Drift Warning
+description: pH is more than 0.3 away from its target for 2 hours while the water circulates.
+triggers:
+  - trigger: template
+    value_template: "{{ is_state('binary_sensor.pool_pump_running','on') and is_number(states('sensor.pool_chlorinator_ph')) and is_number(states('number.pool_chlorinator_ph_setpoint')) and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=20) and (states('sensor.pool_chlorinator_ph') | float(0) - states('number.pool_chlorinator_ph_setpoint') | float(0)) > 0.3 }}"
+    for:
+      hours: 2
+    id: high
+  - trigger: template
+    value_template: "{{ is_state('binary_sensor.pool_pump_running','on') and is_number(states('sensor.pool_chlorinator_ph')) and is_number(states('number.pool_chlorinator_ph_setpoint')) and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=20) and (states('sensor.pool_chlorinator_ph') | float(0) - states('number.pool_chlorinator_ph_setpoint') | float(0)) < -0.3 }}"
+    for:
+      hours: 2
+    id: low
+conditions:
+  - condition: template
+    value_template: "{{ states('sensor.pool_problems').split(',') | select('match','^ph_') | list | count == 0 }}"
+actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.pool_notify
+    data:
+      variables:
+        codes: "ph_drift_{{ trigger.id }}"
+mode: single

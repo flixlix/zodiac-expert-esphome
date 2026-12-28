@@ -1,0 +1,58 @@
+alias: Pool Problem Alert
+description: Sends a message about real problems. "Pool Problems" only lists a problem after it has lasted 5 minutes. Messages that had to wait go out at 10:00, or when someone comes home.
+triggers:
+  - trigger: state
+    entity_id: sensor.pool_problems
+    id: problem
+  - trigger: state
+    entity_id:
+      - person.you
+      - person.someone_else
+    to: home
+    for:
+      minutes: 2
+    id: arrived
+  - trigger: time
+    at: "10:00:00"
+    id: waiting
+conditions: []
+actions:
+  - variables:
+      now_codes: "{{ states('sensor.pool_problems').split(',') if states('sensor.pool_problems') not in ['ok','unknown','unavailable'] else [] }}"
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: problem
+          - condition: template
+            value_template: "{% set old = (trigger.from_state.state if trigger.from_state else '').split(',') %}{{ now_codes | reject('in', old) | list | count > 0 }}"
+        sequence:
+          - action: script.turn_on
+            target:
+              entity_id: script.pool_notify
+            data:
+              variables:
+                codes: "{{ now_codes }}"
+      - conditions:
+          - condition: trigger
+            id: arrived
+        sequence:
+          - action: script.turn_on
+            target:
+              entity_id: script.pool_notify
+            data:
+              variables:
+                codes: "{{ now_codes }}"
+                to: "{{ trigger.entity_id }}"
+      - conditions:
+          - condition: trigger
+            id: waiting
+          - condition: template
+            value_template: "{{ states('input_text.pool_pending_messages') not in ['','unknown','unavailable'] }}"
+        sequence:
+          - action: script.turn_on
+            target:
+              entity_id: script.pool_notify
+            data:
+              variables:
+                codes: "{{ [] }}"
+mode: queued

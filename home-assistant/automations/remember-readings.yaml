@@ -1,0 +1,60 @@
+alias: Pool Remember Readings
+description: Saves pH, water temperature and salt while the water circulates. With the pump off, the readings come from the pipe.
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_running
+    to: 'on'
+    for:
+      minutes: 20
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_running
+    to: 'on'
+    for:
+      hours: 1
+  - trigger: state
+    entity_id: binary_sensor.pool_pump_running
+    to: 'on'
+    for:
+      hours: 3
+      minutes: 30
+conditions:
+  - condition: template
+    value_template: "{{ is_number(states('sensor.pool_chlorinator_ph')) and is_number(states('sensor.pool_chlorinator_water_temperature')) }}"
+actions:
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.pool_last_ph
+    data:
+      value: "{{ states('sensor.pool_chlorinator_ph') | float | round(2) }}"
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.pool_last_temperature
+    data:
+      value: "{{ states('sensor.pool_chlorinator_water_temperature') | float | round(1) }}"
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.pool_last_reading
+    data:
+      timestamp: "{{ now().timestamp() }}"
+  - if:
+      - condition: state
+        entity_id: binary_sensor.pool_chlorinator_producing_chlorine
+        state: 'on'
+    then:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.pool_last_chlorine
+        data:
+          timestamp: "{{ now().timestamp() }}"
+  - if:
+      - condition: template
+        value_template: |-
+          {% set s = states('sensor.pool_chlorinator_salt') %}
+          {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}{{ is_number(s) and 0 < s | float < 15 and c is not none and c.state == 'on' and now() - c.last_changed > timedelta(minutes=10) }}
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.pool_last_salt
+        data:
+          value: "{{ states('sensor.pool_chlorinator_salt') | float | round(2) }}"
+mode: queued

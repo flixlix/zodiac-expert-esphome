@@ -1,0 +1,65 @@
+alias: Pool Filter Check
+description: Measures the pump power every evening at 23:40. If it is 6% below normal two nights in a row, the filter may be clogged. After "Filter Cleaned" it learns the new normal the next evening.
+triggers:
+  - trigger: time
+    at: "23:40:00"
+conditions:
+  - condition: template
+    value_template: "{{ is_state('binary_sensor.pool_pump_running','on') and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(hours=1) }}"
+actions:
+  - variables:
+      s1: "{{ states('sensor.pool_pump_power') }}"
+  - delay:
+      minutes: 2
+  - variables:
+      s2: "{{ states('sensor.pool_pump_power') }}"
+  - delay:
+      minutes: 2
+  - variables:
+      s3: "{{ states('sensor.pool_pump_power') }}"
+  - condition: template
+    value_template: "{{ [s1,s2,s3] | select(\"is_number\") | list | count == 3 and [s1,s2,s3] | map(\"float\") | min > 300 and [s1,s2,s3] | map(\"float\") | max < 1000 }}"
+  - variables:
+      power: "{{ ([s1,s2,s3] | map(\"float\") | sum / 3) | round(0) }}"
+      normal: "{{ states('input_number.pool_filter_normal_power') | float(0) }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ normal | float < 300 }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_filter_normal_power
+            data:
+              value: "{{ power }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_filter_low_nights
+            data:
+              value: 0
+      - conditions:
+          - condition: template
+            value_template: "{{ power | float < normal | float * 0.94 }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.pool_filter_low_nights
+            data:
+              value: "{{ [states('input_number.pool_filter_low_nights') | int(0) + 1, 30] | min }}"
+          - if:
+              - condition: template
+                value_template: "{{ states('input_number.pool_filter_low_nights') | int(0) == 2 }}"
+            then:
+              - action: script.turn_on
+                target:
+                  entity_id: script.pool_notify
+                data:
+                  variables:
+                    codes: filter
+    default:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.pool_filter_low_nights
+        data:
+          value: 0
+mode: single

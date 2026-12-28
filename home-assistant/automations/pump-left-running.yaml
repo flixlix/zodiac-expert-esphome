@@ -1,0 +1,16 @@
+alias: Pool Pump Left Running
+description: The pump has been running for 2 hours outside its schedule.
+triggers:
+  - trigger: template
+    value_template: "{{ is_state('binary_sensor.pool_pump_running','on') and is_state('binary_sensor.pool_pump_expected','off') }}"
+    for:
+      hours: 2
+conditions: []
+actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.pool_notify
+    data:
+      variables:
+        codes: pump_forgotten
+mode: single

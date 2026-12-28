@@ -1,0 +1,23 @@
+alias: Pool Heatwave Mode
+description: Checks the forecast at 06:05 and 18:05. If today or tomorrow reaches 36 °C, the pump also runs until 13:00 and chlorine goes to 100%.
+triggers:
+  - trigger: time
+    at:
+      - "06:05:00"
+      - "18:05:00"
+conditions: []
+actions:
+  - action: weather.get_forecasts
+    target:
+      entity_id: weather.forecast_home
+    data:
+      type: daily
+    response_variable: fc
+  - variables:
+      high: "{% set f = fc['weather.forecast_home'].forecast[:2] | map(attribute='temperature') | select('is_number') | list %}{{ f | max if f else 'none' }}"
+  - condition: template
+    value_template: "{{ is_number(high) }}"
+  - action: "input_boolean.turn_{{ 'on' if high | float >= 36 else 'off' }}"
+    target:
+      entity_id: input_boolean.pool_heatwave
+mode: single

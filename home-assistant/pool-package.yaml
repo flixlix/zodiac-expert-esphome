@@ -1,0 +1,477 @@
+# Helpers, calculated sensors and the message script for the pool automations.
+#
+# Save this file as /config/pool-package.yaml and add this to configuration.yaml:
+#
+#   homeassistant:
+#     packages:
+#       pool: !include pool-package.yaml
+#
+# It expects these from you:
+#   switch.pool_pump          the smart switch of the pool pump
+#   sensor.pool_pump_power    its power in W
+#   sensor.pool_pump_energy   its energy in kWh
+#   weather.forecast_home     your weather service
+#
+# The pump counts as running above 300 W. Mine uses about 700 W.
+# At the bottom, under "people", enter your own persons and phones.
+
+input_number:
+  pool_filter_normal_power:
+    name: Pool Filter Normal Power
+    icon: mdi:air-filter
+    min: 0
+    max: 2000
+    step: 1
+    mode: box
+    unit_of_measurement: W
+  pool_filter_low_nights:
+    name: Pool Filter Low Nights
+    icon: mdi:air-filter
+    min: 0
+    max: 30
+    step: 1
+    mode: box
+  pool_ph_minus_bucket_hours:
+    name: Pool pH Minus Bucket Hours
+    icon: mdi:bucket
+    min: 1
+    max: 200
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  pool_ph_minus_start_hours:
+    name: Pool pH Minus Start Hours
+    icon: mdi:bucket-outline
+    min: 0
+    max: 100000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  pool_last_ph:
+    name: Pool Last pH
+    icon: mdi:ph
+    min: 0
+    max: 14
+    step: 0.01
+    mode: box
+  pool_last_temperature:
+    name: Pool Last Temperature
+    icon: mdi:pool-thermometer
+    min: -5
+    max: 50
+    step: 0.1
+    mode: box
+    unit_of_measurement: °C
+  pool_last_salt:
+    name: Pool Last Salt
+    icon: mdi:shaker-outline
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    unit_of_measurement: g/L
+  pool_chlorine_auto_target:
+    name: Pool Chlorine Auto Target
+    icon: mdi:water-percent
+    min: 0
+    max: 100
+    step: 10
+    mode: box
+    unit_of_measurement: '%'
+
+input_datetime:
+  pool_season_start:
+    name: Pool Season Start
+    icon: mdi:calendar-start
+    has_date: true
+    has_time: false
+  pool_season_end:
+    name: Pool Season End
+    icon: mdi:calendar-end
+    has_date: true
+    has_time: false
+  pool_ph_minus_bucket_filled:
+    name: Pool pH Minus Bucket Filled
+    icon: mdi:bucket
+    has_date: true
+    has_time: true
+  pool_last_away_message:
+    name: Pool Last Away Message
+    icon: mdi:message-badge
+    has_date: true
+    has_time: true
+  pool_last_reading:
+    name: Pool Last Reading
+    icon: mdi:clock-check
+    has_date: true
+    has_time: true
+  pool_last_chlorine:
+    name: Pool Last Chlorine
+    icon: mdi:clock-check
+    has_date: true
+    has_time: true
+
+input_boolean:
+  pool_heatwave:
+    name: Pool Heatwave
+    icon: mdi:sun-thermometer
+  pool_frost_protection_running:
+    name: Pool Frost Protection Running
+    icon: mdi:snowflake-alert
+  pool_ph_minus_warning_sent:
+    name: Pool pH Minus Warning Sent
+    icon: mdi:bucket
+
+input_button:
+  pool_ph_minus_refilled:
+    name: Pool pH Minus Refilled
+    icon: mdi:bucket
+  pool_filter_cleaned:
+    name: Pool Filter Cleaned
+    icon: mdi:air-filter
+
+input_text:
+  pool_pending_messages:
+    name: Pool Pending Messages
+    icon: mdi:message-text-clock
+    max: 255
+
+utility_meter:
+  pool_pump_energy_today:
+    source: sensor.pool_pump_energy
+    cycle: daily
+  pool_pump_energy_this_month:
+    source: sensor.pool_pump_energy
+    cycle: monthly
+
+template:
+  - binary_sensor:
+      - name: Pool Pump Running
+        unique_id: pool_pump_running
+        state: "{% set p = states('sensor.pool_pump_power') %}{{ (p | float > 300) if is_number(p) else is_state('switch.pool_pump','on') }}"
+        device_class: running
+      - name: Pool Pump Expected
+        unique_id: pool_pump_expected
+        state: |-
+          {% set h = now().hour %}
+          {% set d = now().strftime('%m-%d') %}
+          {% set season = states('input_datetime.pool_season_start')[5:10] <= d <= states('input_datetime.pool_season_end')[5:10] %}
+          {% set hot = is_state('input_boolean.pool_heatwave','on') %}{{ h >= 20 or ((season or hot) and 7 <= h < (13 if hot else 11)) or is_state('input_boolean.pool_frost_protection_running','on') }}
+      - name: Pool Pump Settled
+        unique_id: pool_pump_settled
+        state: "{{ is_state('binary_sensor.pool_pump_running','on') and now() - states.binary_sensor.pool_pump_running.last_changed > timedelta(minutes=5) }}"
+  - sensor:
+      - name: Pool Problems
+        unique_id: pool_problems
+        state: |-
+          {% set five = timedelta(minutes=5) %}
+          {% set run = is_state('binary_sensor.pool_pump_running','on') and now() - states.binary_sensor.pool_pump_running.last_changed > five %}
+          {% set con = states('binary_sensor.pool_chlorinator_chlorinator_connected') %}
+          {% set conlong = states.binary_sensor.pool_chlorinator_chlorinator_connected is defined and states.binary_sensor.pool_chlorinator_chlorinator_connected is not none and now() - states.binary_sensor.pool_chlorinator_chlorinator_connected.last_changed > five %}
+          {% set n = namespace(l=[], any=false) %}
+          {% if states('switch.pool_pump') in ['unavailable','unknown'] and (states.switch.pool_pump is none or now() - states.switch.pool_pump.last_changed > five) %}
+            {% set n.l = n.l + ['relay'] %}
+          {% endif %}
+          {% set m = states.sensor.pool_pump_power %}
+          {% if m is none or (not is_number(m.state) and now() - m.last_changed > five) %}
+            {% set n.l = n.l + ['meter'] %}
+          {% endif %}
+          {% if con in ['unavailable','unknown'] %}
+            {% if conlong or states.binary_sensor.pool_chlorinator_chlorinator_connected is none %}
+              {% set n.l = n.l + ['board'] %}
+            {% endif %}
+          {% elif con == 'off' %}
+            {% if run and conlong %}
+              {% set n.l = n.l + ['chlorinator'] %}
+            {% endif %}
+          {% else %}
+            {% for code, id, needs in [('flow','no_flow',1),('ph_empty','ph_minus_tank_empty',0),('ph_stop','ph_pump_stop',0),('ph_high','ph_too_high',1),('ph_low','ph_too_low',1),('salt_low','salt_too_low',1),('salt_high','salt_too_high',1),('cell','check_cell',0),('hot','water_too_hot',1),('cold','water_too_cold',1)] %}
+              {% set s = states['binary_sensor.pool_chlorinator_' ~ id] %}
+              {% if s and s.state == 'on' %}
+                {% set n.any = true %}
+                {% if (run or not needs) and now() - s.last_changed > five %}
+                  {% set n.l = n.l + [code] %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {% set a = states.binary_sensor.pool_chlorinator_any_alarm %}
+            {% if a and a.state == 'on' and not n.any and now() - a.last_changed > five %}
+              {% set n.l = n.l + ['other'] %}
+            {% endif %}
+            {% set c = states.number.pool_chlorinator_chlorine_output_setpoint %}
+            {% if c and is_number(c.state) and c.state | float == 0 and states('input_number.pool_chlorine_auto_target') | float(0) > 0 and now() - c.last_changed > timedelta(hours=24) %}
+              {% set n.l = n.l + ['chlorine_off'] %}
+            {% endif %}
+          {% endif %}{{ n.l | join(',') if n.l else 'ok' }}
+      - name: Pool Problem Count
+        unique_id: pool_problem_count
+        state: "{% set p = states('sensor.pool_problems') %}{{ 0 if p in ['ok','unknown','unavailable'] else p.split(',') | count }}"
+      - name: Pool Swim
+        unique_id: pool_swim
+        state: |-
+          {% set ph = states('input_number.pool_last_ph') | float(0) %}
+          {% set t = states('input_number.pool_last_temperature') | float(-99) %}
+          {% set r = state_attr('input_datetime.pool_last_reading','timestamp') | float(0) %}
+          {% set c = state_attr('input_datetime.pool_last_chlorine','timestamp') | float(0) %}
+          {% set ts = now().timestamp() %}
+          {% set w = states('weather.forecast_home') %}
+          {% set air = state_attr('weather.forecast_home','temperature') | float(20) %}
+          {% if ts - r > 129600 %}unknown
+          {% elif ph < 6.9 or ph > 7.7 or ts - c > 172800 or 'ph_high' in states('sensor.pool_problems') or 'ph_low' in states('sensor.pool_problems') %}check
+          {% elif w in ['lightning','lightning-rainy'] %}storm
+          {% elif t < 20 %}cold
+          {% elif t < 24 or air < 20 or w in ['rainy','pouring'] %}chilly
+          {% else %}great
+          {% endif %}
+      - name: Pool pH Minus Left
+        unique_id: pool_ph_minus_left
+        state: "{% set u = states('sensor.pool_chlorinator_ph_pump_running_hours') | float - states('input_number.pool_ph_minus_start_hours') | float %}{{ [[100 - 100 * u / states('input_number.pool_ph_minus_bucket_hours') | float, 0] | max, 100] | min | round(0) }}"
+        unit_of_measurement: '%'
+        availability: "{{ is_number(states('sensor.pool_chlorinator_ph_pump_running_hours')) }}"
+      - name: Pool Water pH
+        unique_id: pool_water_ph
+        state: |-
+          {% if is_state('binary_sensor.pool_pump_settled','on') and is_number(states('sensor.pool_chlorinator_ph')) %}{{ states('sensor.pool_chlorinator_ph') | float | round(2) }}
+          {% else %}{{ states('input_number.pool_last_ph') }}
+          {% endif %}
+        state_class: measurement
+        availability: "{{ now().timestamp() - (state_attr('input_datetime.pool_last_reading','timestamp') | float(0)) < 129600 or is_state('binary_sensor.pool_pump_settled','on') }}"
+      - name: Pool Water Temperature
+        unique_id: pool_water_temperature
+        state: |-
+          {% if is_state('binary_sensor.pool_pump_settled','on') and is_number(states('sensor.pool_chlorinator_water_temperature')) %}{{ states('sensor.pool_chlorinator_water_temperature') | float | round(2) }}
+          {% else %}{{ states('input_number.pool_last_temperature') }}
+          {% endif %}
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: °C
+        availability: "{{ now().timestamp() - (state_attr('input_datetime.pool_last_reading','timestamp') | float(0)) < 129600 or is_state('binary_sensor.pool_pump_settled','on') }}"
+
+script:
+  pool_notify:
+    alias: Pool Notify
+    description: Sends pool messages. Whoever is home gets them right away. If nobody is home, everyone gets at most one message per day, and the rest waits. Silent between 22:30 and 07:30.
+    icon: mdi:pool
+    mode: queued
+    max: 10
+    fields:
+      codes:
+        description: List or comma separated text of message codes
+        required: true
+        selector:
+          text: null
+      to:
+        description: Only this person (optional)
+        selector:
+          entity:
+            domain: person
+    sequence:
+      - variables:
+          people:
+            - person: person.you
+              notify: notify.mobile_app_your_phone
+              portuguese: false
+            - person: person.someone_else
+              notify: notify.mobile_app_their_phone
+              portuguese: true
+          texts:
+            relay:
+              - Pump relay offline
+              - The pump cannot be switched and its schedule will not work. Check the smart switch and its Wi-Fi.
+              - Relé da bomba offline
+              - Não é possível ligar ou desligar a bomba e o horário não vai funcionar. Verifica o interruptor e o Wi-Fi.
+            meter:
+              - Power meter offline
+              - I cannot see whether the pump is really running. Check the meter and its Wi-Fi.
+              - Medidor de energia offline
+              - Não consigo ver se a bomba está mesmo a trabalhar. Verifica o medidor e o Wi-Fi.
+            board:
+              - Pool sensor offline
+              - No readings from the chlorinator. Check the small board, its charger and the Wi-Fi.
+              - Sensor da piscina offline
+              - Sem leituras do clorador. Verifica a placa pequena, o carregador e o Wi-Fi.
+            chlorinator:
+              - Chlorinator not responding
+              - The pump is running, but the chlorinator does not answer. Check its power and cable.
+              - Clorador não responde
+              - A bomba está a trabalhar, mas o clorador não responde. Verifica a alimentação e o cabo.
+            flow:
+              - No water flow
+              - The pump is on, but no water reaches the chlorinator. Check the valves, filter and water level.
+              - Sem circulação de água
+              - A bomba está ligada, mas a água não chega ao clorador. Verifica as válvulas, o filtro e o nível da água.
+            ph_empty:
+              - pH minus is empty
+              - Refill the pH minus bucket.
+              - O pH minus acabou
+              - É preciso encher o balde de pH minus.
+            ph_stop:
+              - pH dosing stopped
+              - The pH target was not reached in time. Check the pH minus bucket and hose, then reset it on the chlorinator screen.
+              - Dosagem de pH parada
+              - O pH não chegou ao valor pretendido a tempo. Verifica o balde e o tubo de pH minus e faz reset no ecrã do clorador.
+            ph_high:
+              - pH is too high
+              - Test the water by hand before swimming.
+              - O pH está demasiado alto
+              - Testa a água à mão antes de ir ao banho.
+            ph_low:
+              - pH is too low
+              - Test the water by hand before swimming.
+              - O pH está demasiado baixo
+              - Testa a água à mão antes de ir ao banho.
+            salt_low:
+              - Not enough salt
+              - Test the salt level, then top it up to about 5 g/L.
+              - Falta sal
+              - Mede o sal e acrescenta até cerca de 5 g/L.
+            salt_high:
+              - Too much salt
+              - Test the salt level.
+              - Sal a mais
+              - Mede o nível de sal.
+            cell:
+              - Check the chlorine cell
+              - The cell may need cleaning or replacing.
+              - Verificar a célula de cloro
+              - A célula pode precisar de limpeza ou de ser substituída.
+            hot:
+              - Water is too hot
+              - Check the water temperature.
+              - Água demasiado quente
+              - Verifica a temperatura da água.
+            cold:
+              - Water is too cold
+              - The chlorinator does not work well in very cold water.
+              - Água demasiado fria
+              - O clorador não funciona bem com a água muito fria.
+            other:
+              - Chlorinator alarm
+              - Check the chlorinator screen for details.
+              - Alarme no clorador
+              - Vê os detalhes no ecrã do clorador.
+            pump_not_started:
+              - Pool pump is not running
+              - It should be running, but it uses no power. Check the breaker and the pump.
+              - A bomba da piscina não está a trabalhar
+              - Devia estar a trabalhar, mas não consome energia. Verifica o disjuntor e a bomba.
+            pump_forgotten:
+              - Pool pump still running
+              - It has been running outside its schedule for 2 hours.
+              - A bomba da piscina continua ligada
+              - Está a trabalhar fora do horário há 2 horas.
+            ph_drift_high:
+              - pH is drifting up
+              - It has been above the target for 2 hours. Check the pH minus bucket and hose.
+              - O pH está a subir
+              - Está acima do valor pretendido há 2 horas. Verifica o balde e o tubo de pH minus.
+            ph_drift_low:
+              - pH is drifting down
+              - It has been below the target for 2 hours. Check that pH minus is not dripping into the pipe.
+              - O pH está a descer
+              - Está abaixo do valor pretendido há 2 horas. Verifica se não está a pingar pH minus para o tubo.
+            filter:
+              - Filter may need cleaning
+              - The pump has used less power than normal for two nights. Check the filter pressure and the baskets.
+              - O filtro pode precisar de limpeza
+              - A bomba gastou menos energia do que o normal em duas noites. Verifica a pressão do filtro e os cestos.
+            bucket:
+              - pH minus is running low
+              - The bucket should last about one more week or less.
+              - O pH minus está a acabar
+              - O balde deve durar cerca de uma semana ou menos.
+            chlorine_off:
+              - Chlorine is still off
+              - The output has been 0% for a day. Raise it on the pool page when you want chlorine again.
+              - O cloro continua desligado
+              - A produção está a 0% há um dia. Aumenta-a na página da piscina quando quiseres cloro outra vez.
+      - variables:
+          wanted: |-
+            {% set new = codes if codes is iterable and codes is not string else (codes | default('',true) | string).split(',') %}
+            {% set old = states('input_text.pool_pending_messages').split(',') %}
+            {% set n = namespace(l=[]) %}
+            {% for c in (new | list) + old %}
+              {% set c = c | trim %}
+              {% if c in texts and c not in n.l %}
+                {% set n.l = n.l + [c] %}
+              {% endif %}
+            {% endfor %}{{ n.l }}
+          here: |-
+            {% set n = namespace(l=[]) %}
+            {% for x in people %}
+              {% if (to | default('',true)) == x.person or ((to | default('',true)) == '' and is_state(x.person,'home')) %}
+                {% set n.l = n.l + [x] %}
+              {% endif %}
+            {% endfor %}{{ n.l }}
+          may_send_away: "{{ (states('input_datetime.pool_last_away_message') or '')[:10] != now().strftime('%Y-%m-%d') }}"
+      - condition: template
+        value_template: "{{ wanted | count > 0 }}"
+      - choose:
+          - alias: 'Nobody is there and one message was already sent today: keep it for later'
+            conditions:
+              - condition: template
+                value_template: "{{ here | count == 0 and not may_send_away }}"
+            sequence:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.pool_pending_messages
+                data:
+                  value: "{{ wanted | join(',') }}"
+              - stop: Saved for the next message
+      - variables:
+          targets: "{{ here if here | count > 0 else people }}"
+      - if:
+          - condition: template
+            value_template: "{{ here | count == 0 }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.pool_last_away_message
+            data:
+              datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.pool_pending_messages
+        data:
+          value: ''
+      - repeat:
+          for_each: "{{ targets }}"
+          sequence:
+            - variables:
+                o: "{{ 2 if repeat.item.portuguese else 0 }}"
+                acts: |-
+                  {% set pt = repeat.item.portuguese %}
+                  {% set n = namespace(l=[]) %}
+                  {% if 'pump_not_started' in wanted %}
+                    {% set n.l = n.l + [{'action':'POOL_PUMP_ON','title':'Ligar a bomba' if pt else 'Start pump'}] %}
+                  {% endif %}
+                  {% if 'pump_forgotten' in wanted %}
+                    {% set n.l = n.l + [{'action':'POOL_PUMP_OFF','title':'Desligar a bomba' if pt else 'Stop pump'}] %}
+                  {% endif %}
+                  {% if 'bucket' in wanted or 'ph_empty' in wanted %}
+                    {% set n.l = n.l + [{'action':'POOL_REFILLED','title':'Já enchi o balde' if pt else 'I refilled it'}] %}
+                  {% endif %}
+                  {% if 'filter' in wanted %}
+                    {% set n.l = n.l + [{'action':'POOL_FILTER_CLEANED','title':'Já limpei o filtro' if pt else 'I cleaned it'}] %}
+                  {% endif %}{{ n.l[:3] }}
+            - action: "{{ repeat.item.notify }}"
+              continue_on_error: true
+              data:
+                title: |-
+                  {% if wanted | count == 1 %}{{ texts[wanted[0]][o] }}
+                  {% else %}{{ 'Piscina: ' ~ (wanted | count) ~ ' avisos' if repeat.item.portuguese else 'Pool: ' ~ (wanted | count) ~ ' things to check' }}
+                  {% endif %}
+                message: |-
+                  {% if wanted | count == 1 %}{{ texts[wanted[0]][o+1] }}
+                  {% else %}
+                    {% for c in wanted %}• {{ texts[c][o] }}: {{ texts[c][o+1] }}{{ '
+                  ' if not loop.last }}{% endfor %}
+                  {% endif %}
+                data:
+                  tag: "pool-{{ wanted | join('-') | truncate(50,true,'') }}"
+                  group: pool
+                  url: /dashboard-pool/pool
+                  clickAction: /dashboard-pool/pool
+                  actions: "{{ acts }}"
+                  push:
+                    interruption-level: "{{ 'passive' if (now().strftime('%H:%M') >= '22:30' or now().strftime('%H:%M') < '07:30') else 'active' }}"
