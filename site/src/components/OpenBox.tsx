@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
+import { track } from '../track'
+
 const STEPS = [
   { title: 'Switch off the power', text: 'Use the breaker of the chlorinator. The screen must go dark. If it stays on, stop here.' },
   { title: 'Lift off the front cover', text: 'Press the clips at the top open with a flat screwdriver.' },
@@ -23,6 +25,11 @@ export function OpenBox() {
       e.preventDefault()
       if (step === 0) setOff(!off)
     }
+  }
+
+  function next() {
+    setStep(step + 1)
+    track('Open the box', { step: `${step + 2}. ${STEPS[step + 1].title}` })
   }
 
   function startAgain() {
@@ -88,7 +95,7 @@ export function OpenBox() {
             Back
           </button>
           {step < 3 ? (
-            <button type="button" className="btn primary" onClick={() => setStep(step + 1)}>
+            <button type="button" className="btn primary" onClick={next}>
               Next
             </button>
           ) : (

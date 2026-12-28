@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+import { track } from '../track'
+
+export function CopyButton({ text, label, name }: { text: string; label: string; name: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -12,6 +14,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       return
     }
     setCopied(true)
+    track('Copy', { what: name, how: 'Button' })
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setCopied(false), 1600)
   }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { track } from '../track'
+
 const PIPE = { ph: 4.7, temp: 12.7 }
 const POOL = { ph: 7.2, temp: 16.2 }
 
@@ -24,13 +26,18 @@ export function PumpDemo() {
     return () => cancelAnimationFrame(frame)
   }, [on])
 
+  function toggle() {
+    setOn(!on)
+    track('Pump demo', { pump: on ? 'Off' : 'On' })
+  }
+
   const eased = 1 - (1 - mix) ** 3
   const between = (a: number, b: number) => a + (b - a) * eased
 
   return (
     <div className="demo card" data-on={on}>
       <div className="demo-row">
-        <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => setOn(!on)}>
+        <button type="button" role="switch" aria-checked={on} className="switch" onClick={toggle}>
           <i />
           <span>Pool pump</span>
         </button>
