@@ -261,7 +261,7 @@ template:
 script:
   pool_notify:
     alias: Pool Notify
-    description: Sends pool messages. Whoever is home gets them right away. If nobody is home, everyone gets at most one message per day, and the rest waits. Silent between 22:30 and 07:30.
+    description: Sends pool messages. Whoever is home gets them right away. If nobody is home, everyone gets at most one message per day, and the rest waits. Low salt always goes to everyone right away, because someone has to buy it. Silent between 22:30 and 07:30.
     icon: mdi:pool
     mode: queued
     max: 10
@@ -410,7 +410,7 @@ script:
           here: |-
             {% set n = namespace(l=[]) %}
             {% for x in people %}
-              {% if (to | default('',true)) == x.person or ((to | default('',true)) == '' and is_state(x.person,'home')) %}
+              {% if (to | default('',true)) == x.person or ((to | default('',true)) == '' and ('salt_low' in wanted or is_state(x.person,'home'))) %}
                 {% set n.l = n.l + [x] %}
               {% endif %}
             {% endfor %}{{ n.l }}

@@ -1,5 +1,5 @@
 alias: Pool Low Salt
-description: Sends a message when the salt drops below 4 g/L, so there is time to top it up. Only checks salt that "Pool Remember Readings" saved at 50% chlorine output or more. One message, until the salt has been back at 4.5 g/L.
+description: Sends everyone a message, home or not, when the salt drops below 4 g/L, so there is time to top it up. Only checks salt that "Pool Remember Readings" saved at 50% chlorine output or more. One message, until the salt has been back at 4.5 g/L.
 triggers:
   - trigger: state
     entity_id: input_datetime.pool_last_salt_reading
