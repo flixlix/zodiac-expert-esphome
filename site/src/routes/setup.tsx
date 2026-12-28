@@ -78,6 +78,7 @@ const GROUPS = [
       ['chlorine-by-temperature', 'Chlorine by temperature', 'Sets the chlorine output 20 minutes after the pump starts. Warm water needs more chlorine.'],
       ['ph-drift', 'pH drift', 'Sends a message if pH is more than 0.3 away from its target for 2 hours.'],
       ['ph-minus-forecast', 'pH minus forecast', 'Learns how fast pH minus is used and sends a message about a week before the bucket is empty.'],
+      ['low-salt', 'Low salt', 'Sends a message when the salt drops below 4 g/L, well before the chlorinator’s own alarm at 2.5 g/L.'],
       ['filter-check', 'Filter check', 'A clogged filter lowers the power of the pump. Sends a message after two nights at 6% below normal.'],
     ],
   },

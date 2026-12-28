@@ -1,0 +1,35 @@
+alias: Pool Low Salt
+description: Sends a message when the salt drops below 4 g/L, so there is time to top it up. Only checks salt that "Pool Remember Readings" saved at 50% chlorine output or more. One message, until the salt has been back at 4.5 g/L.
+triggers:
+  - trigger: state
+    entity_id: input_datetime.pool_last_salt_reading
+    not_to:
+      - unknown
+      - unavailable
+conditions: []
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: input_boolean.pool_salt_warning_sent
+            state: 'off'
+          - condition: template
+            value_template: "{{ 0 < states('input_number.pool_last_salt') | float(0) < 4 }}"
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.pool_salt_warning_sent
+          - action: script.turn_on
+            target:
+              entity_id: script.pool_notify
+            data:
+              variables:
+                codes: salt_low
+      - conditions:
+          - condition: template
+            value_template: "{{ states('input_number.pool_last_salt') | float(0) >= 4.5 }}"
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.pool_salt_warning_sent
+mode: queued

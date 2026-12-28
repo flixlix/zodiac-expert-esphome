@@ -134,7 +134,7 @@ Your board stays on the version in your config, for example `ref: v1.0.0`. To up
 
 ![My pool page in Home Assistant.](docs/images/dashboard.png)
 
-The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac.luca-felix.com/setup). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
+The [`home-assistant`](home-assistant) folder has the 14 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac.luca-felix.com/setup). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
 
 ## For the curious
 

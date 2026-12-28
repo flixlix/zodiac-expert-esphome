@@ -126,6 +126,9 @@ input_boolean:
   pool_ph_minus_warning_sent:
     name: Pool pH Minus Warning Sent
     icon: mdi:bucket
+  pool_salt_warning_sent:
+    name: Pool Salt Warning Sent
+    icon: mdi:shaker-outline
 
 input_button:
   pool_ph_minus_refilled:
