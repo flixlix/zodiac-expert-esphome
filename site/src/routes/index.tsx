@@ -17,14 +17,34 @@ import haValues from '../images/ha-values.webp'
 import modbusClose from '../images/modbus-close.webp'
 import openBox from '../images/open-box.webp'
 import roundPlug from '../images/round-plug.webp'
-import { pageHead } from '../pageHead'
+import { SITE, pageHead } from '../pageHead'
+
+const HOW_TO = {
+  '@type': 'HowTo',
+  '@id': `${SITE}/#howto`,
+  name: 'Connect a Zodiac eXPERT salt chlorinator to Home Assistant',
+  image: `${SITE}/og.png`,
+  author: { '@id': `${SITE}/#author` },
+  tool: [{ '@type': 'HowToTool', name: 'Flat screwdriver' }, { '@type': 'HowToTool', name: '3 mm Allen key' }],
+  supply: [{ '@type': 'HowToSupply', name: 'ESP32 board with RS485, such as the LILYGO T-CAN485' }, { '@type': 'HowToSupply', name: 'Three thin wires' }],
+  step: [
+    ['prepare', 'Prepare the board', 'Install the ESPHome config on the ESP32 and add it to Home Assistant.'],
+    ['open', 'Open the box', 'Switch off the power, then take off the cover, the 8 screws and the lid.'],
+    ['find', 'Find MODBUS B', 'Find the connector with the name MODBUS B on the board.'],
+    ['connect', 'Connect three wires', 'Connect A, B and GND to the ESP32. Leave +12V empty.'],
+    ['check', 'Close and check', 'Close the box, switch the power on and compare the values with the screen.'],
+  ].map(([id, name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text, url: `${SITE}/#${id}` })),
+}
 
 export const Route = createFileRoute('/')({
   head: () =>
     pageHead({
       path: '/',
       title: 'Zodiac eXPERT in Home Assistant: a step by step guide',
-      description: 'Connect a Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.',
+      heading: 'Zodiac eXPERT in Home Assistant',
+      description: 'Connect a Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32 with ESPHome, and view and control it fully locally.',
+      published: '2026-12-28',
+      data: [HOW_TO],
       image: '/og.png',
       imageAlt: 'The chlorinator sends its values through a small board to Home Assistant.',
     }),
@@ -83,7 +103,7 @@ function Guide() {
           <p className="lead">
             Connect your{' '}
             <HoverCard label="salt chlorinator">
-              <span className="shot"><img src={chlorinator} width={130} height={210} alt="A dark gray box with a black touch screen that shows pH and water temperature." /></span>
+              <span className="shot"><img fetchPriority="low" src={chlorinator} width={130} height={210} alt="A dark gray box with a black touch screen that shows pH and water temperature." /></span>
               <b>Zodiac eXPERT pH 12 g/h</b>
               <span>This is the one I have. It makes chlorine from salt, controls the pH, and is made for pools up to 50 m³.</span>
               <small>Photo: Zodiac</small>
