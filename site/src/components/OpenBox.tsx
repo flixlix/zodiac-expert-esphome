@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import type { KeyboardEvent } from 'react'
+
+const STEPS = [
+  { title: 'Switch off the power', text: 'Tap the breaker. On the real one, the screen must go dark too. If it stays on, stop here.' },
+  { title: 'Lift off the front cover', text: 'Press the clips at the top open with a flat screwdriver.' },
+  { title: 'Take out the 8 screws', text: 'Use a 3 mm Allen key. Put the screws in a cup, so none get lost.' },
+  { title: 'Open the lid to the left', text: 'Hold it. Its wires stay connected, so never let it hang.' },
+]
+
+const SCREWS = [
+  [150, 34], [66, 62], [66, 150], [66, 238], [234, 62], [234, 150], [234, 238], [150, 266],
+] as const
+
+/** One drawing that moves through the four steps. */
+export function OpenBox() {
+  const [step, setStep] = useState(0)
+  const [power, setPower] = useState(true)
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (step === 0) setPower(!power)
+    }
+  }
+
+  function startAgain() {
+    setStep(0)
+    setPower(true)
+  }
+
+  return (
+    <div className="card stepper" data-step={step} data-power={power}>
+      <div className="stage">
+        <svg viewBox="0 -26 460 330" role="group" aria-label={`Step ${step + 1}: ${STEPS[step].title}`}>
+          <g role="switch" tabIndex={step === 0 ? 0 : -1} aria-checked={power} aria-label="Breaker" className="breaker" onClick={() => step === 0 && setPower(!power)} onKeyDown={onKeyDown}>
+            <rect x="350" y="92" width="64" height="116" rx="10" className="s-box" />
+            <rect x="366" y="120" width="32" height="60" rx="6" className="s-paper" />
+            <rect x="370" y="124" width="24" height="24" rx="4" className="lever" />
+            <text x="382" y="112">ON</text>
+            <text x="382" y="198">OFF</text>
+          </g>
+
+          <rect x="50" y="18" width="200" height="264" rx="22" className="s-box" />
+          <g className="inside">
+            <rect x="64" y="32" width="172" height="236" rx="14" className="s-paper" />
+            <circle cx="150" cy="104" r="46" className="s-box" />
+            <circle cx="150" cy="104" r="15" className="s-paper" />
+            <rect x="82" y="184" width="76" height="58" rx="5" className="s-accent" />
+            <rect x="180" y="176" width="42" height="70" rx="5" className="s-box" />
+          </g>
+          <path className="cables" d="M58 100c36-14 40 18 62 4M58 122c40-8 44 20 64 0M58 144c40 0 44 18 66 6" />
+
+          <g className="lid">
+            <rect x="50" y="18" width="200" height="264" rx="22" className="s-box" />
+            <rect x="84" y="56" width="132" height="124" rx="10" className="screen" />
+            <path className="screen-on" d="M104 128c16-26 28 14 44-8s26 10 48-12" />
+            {SCREWS.map(([x, y]) => (
+              <circle key={`${x}-${y}`} cx={x} cy={y} r="6" className="hole" />
+            ))}
+            {SCREWS.map(([x, y], i) => (
+              <g key={i} className="screw" style={{ transitionDelay: `${i * 45}ms`, transformOrigin: `${x}px ${y}px` }}>
+                <circle cx={x} cy={y} r="8" />
+                <path d={`M${x - 3.5} ${y - 2}l3.5-2 3.5 2v4l-3.5 2-3.5-2z`} />
+              </g>
+            ))}
+          </g>
+
+          <g className="cover">
+            <path d="M40 30a18 18 0 0 1 18-18h184a18 18 0 0 1 18 18v240a18 18 0 0 1-18 18H58a18 18 0 0 1-18-18zM84 66v104a10 10 0 0 0 10 10h112a10 10 0 0 0 10-10V66a10 10 0 0 0-10-10H94a10 10 0 0 0-10 10z" />
+            <rect x="82" y="6" width="28" height="10" rx="3" className="clip" />
+            <rect x="190" y="6" width="28" height="10" rx="3" className="clip" />
+          </g>
+        </svg>
+      </div>
+
+      <div className="stepper-text">
+        <div className="swap-text" key={step} aria-live="polite">
+          <h3>
+            <span className="count">{step + 1} of 4</span>
+            {STEPS[step].title}
+          </h3>
+          <p>{STEPS[step].text}</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="btn" disabled={step === 0} onClick={() => setStep(step - 1)}>
+            Back
+          </button>
+          {step < 3 ? (
+            <button type="button" className="btn primary" disabled={power} onClick={() => setStep(step + 1)}>
+              Next
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={startAgain}>
+              Start again
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
