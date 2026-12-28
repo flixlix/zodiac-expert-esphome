@@ -126,11 +126,11 @@ Compare them with the chlorinator's own screen. They should match.
 - **"Salt too high" can flash up** for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.
 - **Do not use this as a safety system.** The chlorinator's own protection must keep working.
 
-## My automations and dashboard
+## My HA setup
 
 ![My pool page in Home Assistant.](docs/images/dashboard.png)
 
-The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac-expert-esphome.vercel.app/automations). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
+The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac-expert-esphome.vercel.app/setup). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
 
 ## For the curious
 
