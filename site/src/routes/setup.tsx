@@ -23,10 +23,13 @@ export const Route = createFileRoute('/setup')({
   head: () =>
     pageHead({
       path: '/setup',
-      title: 'Pool automations and dashboard for Home Assistant',
-      description: 'The automations and the dashboard I use with my Zodiac eXPERT, ready to copy.',
+      title: 'Zodiac eXPERT automations and dashboard for Home Assistant',
+      heading: 'My Zodiac eXPERT setup in Home Assistant',
+      description:
+        'The Home Assistant automations and dashboard I use with my Zodiac eXPERT salt chlorinator: pump schedule, chlorine, pH and alerts, ready to copy.',
+      published: '2026-12-28',
       image: '/og-setup.png',
-      imageAlt: 'A Home Assistant dashboard for a pool.',
+      imageAlt: 'My Zodiac eXPERT setup: a Home Assistant dashboard with water values, controls and energy.',
     }),
   component: Setup,
 })
@@ -116,13 +119,13 @@ function Setup() {
       <Toc stops={STOPS} />
       <main>
         <header>
-          <PageTitle>My HA setup</PageTitle>
+          <PageTitle>My Zodiac eXPERT setup in Home Assistant</PageTitle>
           <p className="lead">
             This is how I use the chlorinator at home. You do not need any of it for the <Link to="/">guide</Link>. Copy
             what you like and change it to fit your pool.
           </p>
           <a className="full" href={dashboardImage} data-name="Dashboard, top">
-            <Photo src={dashboardImage} width={824} height={599} small={{ src: dashboardSmall, width: 400, height: 595 }} alt="A Home Assistant dashboard with water values, controls, the pH minus level and the energy use of the pump." caption="My pool page in Home Assistant." />
+            <Photo eager src={dashboardImage} width={824} height={599} small={{ src: dashboardSmall, width: 400, height: 595 }} alt="A Home Assistant dashboard with water values, controls, the pH minus level and the energy use of the pump." caption="My pool page in Home Assistant." />
           </a>
         </header>
 
