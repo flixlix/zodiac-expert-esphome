@@ -9,7 +9,7 @@ export function PageTitle({ children }: { children: ReactNode }) {
     <>
       <nav className="top" aria-label="Pages">
         <Link to="/" activeOptions={{ exact: true }}>Guide</Link>
-        <Link to="/automations">My HA automations</Link>
+        <Link to="/setup">My HA setup</Link>
         <a href={REPO}>GitHub</a>
       </nav>
       <h1>{children}</h1>

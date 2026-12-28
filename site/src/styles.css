@@ -265,7 +265,7 @@ svg text { font-family: var(--sans); }
 .mark[data-tone='off'] { border-color: #fff; border-style: dashed; box-shadow: none; }
 .mark[data-tone='off'] b { background: #152429; }
 
-/* Automations page */
+/* Setup page */
 .auto { padding: 16px 18px; }
 .auto + .auto { margin-top: 10px; }
 .auto header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

@@ -217,7 +217,7 @@ function Guide() {
           <Photo src={haValues} width={420} height={473} alt="The device page in Home Assistant with values such as chlorine output and pH." caption="The device page in Home Assistant, with example values." />
           <p>Compare them with the screen of the chlorinator. They should match.</p>
           <p>
-            Want more? <Link to="/automations">See my automations and my dashboard</Link>, ready to copy.
+            Want more? <Link to="/setup">See my HA setup</Link>, ready to copy.
           </p>
         </Section>
 

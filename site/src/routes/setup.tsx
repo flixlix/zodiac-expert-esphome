@@ -18,14 +18,14 @@ import swimGreat from '../images/swim-great.webp'
 import swimNone from '../images/swim-none.webp'
 import swimStorm from '../images/swim-storm.webp'
 
-export const Route = createFileRoute('/automations')({
+export const Route = createFileRoute('/setup')({
   head: () => ({
     meta: [
       { title: 'Pool automations and dashboard for Home Assistant' },
       { name: 'description', content: 'The automations and the dashboard I use with my Zodiac eXPERT, ready to copy.' },
     ],
   }),
-  component: Automations,
+  component: Setup,
 })
 
 const FILES = import.meta.glob<string>('../../../home-assistant/automations/*.yaml', { query: '?raw', import: 'default', eager: true })
@@ -106,13 +106,13 @@ const BADGES = [
   [swimNone, 136, 'Pool: no reading', 'No new reading for a day and a half'],
 ] as const
 
-function Automations() {
+function Setup() {
   return (
     <div className="page">
       <Toc stops={STOPS} />
       <main>
         <header>
-          <PageTitle>My automations and dashboard</PageTitle>
+          <PageTitle>My HA setup</PageTitle>
           <p className="lead">
             This is how I use the chlorinator at home. You do not need any of it for the <Link to="/">guide</Link>. Copy
             what you like and change it to fit your pool.
