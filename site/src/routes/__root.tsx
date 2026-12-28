@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 
+import { ScrollFade } from '../components/ScrollFade'
 import styles from '../styles.css?url'
 
 const title = 'Zodiac eXPERT in Home Assistant: a step by step guide'
@@ -35,6 +36,8 @@ function Document({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <ScrollFade edge="top" />
+        <ScrollFade edge="bottom" />
         <Scripts />
       </body>
     </html>
