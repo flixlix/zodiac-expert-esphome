@@ -134,7 +134,7 @@ function Guide() {
               “Discovered”. Press <b>Add</b>.
             </li>
           </ol>
-          <Photo src={haDiscovered} width={344} height={260} alt="Home Assistant shows a card named Pool Chlorinator, ESPHome, with the buttons Ignore and Add." caption="This is what you should see. The values stay empty until the wires are connected." />
+          <Photo src={haDiscovered} width={412} height={266} alt="Home Assistant shows a card named Pool Chlorinator (pool-chlorinator), ESPHome, with the buttons Ignore and Add." caption="This is what you should see. The values stay empty until the wires are connected." />
         </Section>
 
         <Section id="plug" title="Use the round plug" optional>
@@ -214,7 +214,7 @@ function Guide() {
             <li>Switch the breaker back on.</li>
             <li>After about a minute, pH and water temperature show up in Home Assistant.</li>
           </ol>
-          <Photo src={haValues} width={342} height={394} alt="The device page in Home Assistant with values such as chlorine output and pH." caption="The device page in Home Assistant, with example values." />
+          <Photo src={haValues} width={420} height={473} alt="The device page in Home Assistant with values such as chlorine output and pH." caption="The device page in Home Assistant, with example values." />
           <p>Compare them with the screen of the chlorinator. They should match.</p>
           <p>
             Want more? <Link to="/automations">See my automations and my dashboard</Link>, ready to copy.

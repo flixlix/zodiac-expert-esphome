@@ -7,7 +7,16 @@ import { CopyButton } from '../components/CopyButton'
 import { Footer, PageTitle, REPO, Section, Warning } from '../components/Layout'
 import { Photo } from '../components/Photo'
 import { Toc, type Stop } from '../components/Toc'
+import dashboardMoreSmall from '../images/dashboard-more-small.webp'
+import dashboardMore from '../images/dashboard-more.webp'
+import dashboardSmall from '../images/dashboard-small.webp'
 import dashboardImage from '../images/dashboard.webp'
+import swimCheck from '../images/swim-check.webp'
+import swimChilly from '../images/swim-chilly.webp'
+import swimCold from '../images/swim-cold.webp'
+import swimGreat from '../images/swim-great.webp'
+import swimNone from '../images/swim-none.webp'
+import swimStorm from '../images/swim-storm.webp'
 
 export const Route = createFileRoute('/automations')({
   head: () => ({
@@ -88,6 +97,15 @@ const CHLORINE = [
   ['28 °C or more', '90%'],
 ]
 
+const BADGES = [
+  [swimGreat, 116, 'Pool is great', 'Water from 24 °C, air from 20 °C, and no rain'],
+  [swimChilly, 116, 'Pool is chilly', 'Water from 20 to 24 °C, or cooler air, or rain'],
+  [swimCold, 111, 'Pool is cold', 'Water below 20 °C'],
+  [swimStorm, 160, 'Storm, no swimming', 'Thunderstorm'],
+  [swimCheck, 142, 'Check pool water', 'pH below 6.9 or above 7.7, a pH alarm, or no chlorine made for 2 days'],
+  [swimNone, 136, 'Pool: no reading', 'No new reading for a day and a half'],
+] as const
+
 function Automations() {
   return (
     <div className="page">
@@ -100,7 +118,7 @@ function Automations() {
             what you like and change it to fit your pool.
           </p>
           <a className="full" href={dashboardImage}>
-            <Photo src={dashboardImage} width={1088} height={397} alt="A Home Assistant dashboard with water values, controls, pH minus level, energy, two graphs and a list of automations." caption="My pool page in Home Assistant." />
+            <Photo src={dashboardImage} width={824} height={599} small={{ src: dashboardSmall, width: 400, height: 595 }} alt="A Home Assistant dashboard with water values, controls, the pH minus level and the energy use of the pump." caption="My pool page in Home Assistant." />
           </a>
         </header>
 
@@ -192,8 +210,22 @@ function Automations() {
             <li>Replace everything with this:</li>
           </ol>
           <Code text={dashboard} />
+          <p>Further down, it also shows the last week, the automations and details about the chlorinator:</p>
+          <a className="full" href={dashboardMore}>
+            <Photo src={dashboardMore} width={824} height={603} small={{ src: dashboardMoreSmall, width: 400, height: 599 }} alt="Two graphs with pH and water temperature of the last week, a list of automations, and the current, voltage and hours of the chlorinator." />
+          </a>
           <h3 id="badge">A badge for your main dashboard</h3>
           <p>It shows whether the pool is good for swimming. It looks at pH, chlorine, water temperature and the weather.</p>
+          <div className="table badges">
+            <table>
+              <thead><tr><th>Badge</th><th>When</th></tr></thead>
+              <tbody>
+                {BADGES.map(([src, width, name, when]) => (
+                  <tr key={name}><td><img src={src} width={width} height={36} alt={name} loading="lazy" /></td><td>{when}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Code text={swimBadge} />
         </Section>
 
