@@ -85,7 +85,7 @@ const GROUPS = [
     id: 'needed',
     title: 'Needed by the others',
     items: [
-      ['remember-readings', 'Remember readings', 'Saves pH, temperature and salt while the water circulates, so the dashboard has real values when the pump is off.'],
+      ['remember-readings', 'Remember readings', 'Saves pH, temperature and salt while the water circulates, so the dashboard has real values when the pump is off. Salt is only saved at 50% chlorine output or more.'],
       ['buttons', 'Buttons', 'Makes the buttons in the messages and on the dashboard work, such as “I refilled it”.'],
     ],
   },

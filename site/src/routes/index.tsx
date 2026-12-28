@@ -246,12 +246,14 @@ function Guide() {
             Check that A and B are not swapped, and that you used MODBUS B, not MODBUS A.
           </Fold>
           <Fold q="“No flow” is on">This is normal while the pool pump is off.</Fold>
-          <Fold q="Salt is empty">This is normal while no chlorine is being made.</Fold>
+          <Fold q="Salt is empty or looks too high">
+            The chlorinator only measures it well while it makes enough chlorine. Set the output to 50% or more and wait 10 minutes.
+          </Fold>
         </Section>
 
         <Section id="know" title="Good to know">
           <ul className="plain">
-            <li><b>Give it time.</b> Salt needs about 10 minutes to settle after chlorine starts.</li>
+            <li><b>Read salt at 50% output or more,</b> about 10 minutes after chlorine starts. At 30%, mine was empty or about 1 g/L too high.</li>
             <li><b>“Salt too high” can flash up</b> for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.</li>
             <li><b>Updates are up to you.</b> Your board stays on the version in your config. To update, change <code>ref</code> to the newest <a href={`${REPO}/releases`}>release</a> and install again.</li>
             <li><b>Do not use this as a safety system.</b> The protection built into the chlorinator must keep working.</li>

@@ -117,12 +117,12 @@ Compare them with the chlorinator's own screen. They should match.
 | The board is offline | Check its power supply and your Wi-Fi password |
 | The board is online, but there are no values | Check that A and B are not swapped, and that you used MODBUS B |
 | "No flow" is on | This is normal while the pool pump is off |
-| Salt is empty | This is normal while no chlorine is being made |
+| Salt is empty or looks too high | The chlorinator only measures it well while it makes enough chlorine. Set the output to 50% or more and wait 10 minutes |
 
 ## Good to know
 
 - **Trust the numbers only while the pump runs.** With the pump off, you see the water standing in the pipe, not the pool.
-- **Give it time.** Salt needs about 10 minutes to settle after chlorine starts.
+- **Read salt at 50% output or more,** about 10 minutes after chlorine starts. At 30%, mine was empty or about 1 g/L too high.
 - **"Salt too high" can flash up** for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.
 - **Do not use this as a safety system.** The chlorinator's own protection must keep working.
 

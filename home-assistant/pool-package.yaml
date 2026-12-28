@@ -110,6 +110,11 @@ input_datetime:
     icon: mdi:clock-check
     has_date: true
     has_time: true
+  pool_last_salt_reading:
+    name: Pool Last Salt Reading
+    icon: mdi:clock-check
+    has_date: true
+    has_time: true
 
 input_boolean:
   pool_heatwave:

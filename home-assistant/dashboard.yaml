@@ -176,33 +176,28 @@ views:
           - type: custom:mushroom-template-card
             entity: sensor.pool_chlorinator_salt
             primary: |-
-              {% set live = states(entity) %}
-              {% set last = states('input_number.pool_last_salt') %}
-              {% set v = live if is_state('binary_sensor.pool_pump_running','on') and is_number(live) else last %}{{ ('%.2f' | format(v | float)) ~ ' g/L' if is_number(v) else '–' }}
+              {% set o = states.sensor.pool_chlorinator_chlorine_output %}
+              {% set good = is_number(states(entity)) and states(entity) | float < 15 and o is not none and is_number(o.state) and o.state | float >= 50 and now() - o.last_changed > timedelta(minutes=9) %}
+              {% set ts = state_attr('input_datetime.pool_last_salt_reading','timestamp') %}
+              {% set known = good or (ts is number and is_number(states('input_number.pool_last_salt'))) %}
+              {% set v = (states(entity) if good else states('input_number.pool_last_salt')) | float(0) %}{{ ('%.2f' | format(v)) ~ ' g/L' if known else '–' }}
             secondary: |-
-              {% set v = states(entity) %}
-              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
-              {% set making = c is not none and c.state == 'on' %}
-              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}
-              {% if wait %}Settling in
-              {% elif not is_number(v) %}Salt
-              {% else %}
-                {% set v = v | float %}{{ 'Salt · ideal' if 4 <= v <= 6 else 'Salt · low' if v < 4 else 'Salt · fine' if v <= 8 else 'Salt · high' }}
+              {% set o = states.sensor.pool_chlorinator_chlorine_output %}
+              {% set good = is_number(states(entity)) and states(entity) | float < 15 and o is not none and is_number(o.state) and o.state | float >= 50 and now() - o.last_changed > timedelta(minutes=9) %}
+              {% set ts = state_attr('input_datetime.pool_last_salt_reading','timestamp') %}
+              {% set known = good or (ts is number and is_number(states('input_number.pool_last_salt'))) %}
+              {% set v = (states(entity) if good else states('input_number.pool_last_salt')) | float(0) %}
+              {% if good %}{{ 'Salt · ideal' if 4 <= v <= 6 else 'Salt · low' if v < 4 else 'Salt · fine' if v <= 8 else 'Salt · high' }}
+              {% elif known %}Salt · {{ ts | timestamp_custom('%-d %b') }}
+              {% else %}Salt
               {% endif %}
-            icon: |-
-              {% set v = states(entity) %}
-              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
-              {% set making = c is not none and c.state == 'on' %}
-              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}{{ 'mdi:timer-sand' if wait else 'mdi:shaker-outline' }}
+            icon: mdi:shaker-outline
             color: |-
-              {% set v = states(entity) %}
-              {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}
-              {% set making = c is not none and c.state == 'on' %}
-              {% set wait = making and (not is_number(v) or v | float > 15 or now() - c.last_changed < timedelta(minutes=10) or is_state('binary_sensor.pool_chlorinator_salt_too_high','on')) and 'salt' not in states('sensor.pool_problems') %}
-              {% if wait or not is_number(v) %}grey
-              {% else %}
-                {% set v = v | float %}{{ 'green' if 4 <= v <= 8 else 'amber' if 2.5 <= v <= 10 else 'red' }}
-              {% endif %}
+              {% set o = states.sensor.pool_chlorinator_chlorine_output %}
+              {% set good = is_number(states(entity)) and states(entity) | float < 15 and o is not none and is_number(o.state) and o.state | float >= 50 and now() - o.last_changed > timedelta(minutes=9) %}
+              {% set ts = state_attr('input_datetime.pool_last_salt_reading','timestamp') %}
+              {% set known = good or (ts is number and is_number(states('input_number.pool_last_salt'))) %}
+              {% set v = (states(entity) if good else states('input_number.pool_last_salt')) | float(0) %}{{ 'grey' if not known else 'green' if 4 <= v <= 8 else 'amber' if 2.5 <= v <= 10 else 'red' }}
             vertical: true
             features_position: bottom
             grid_options:

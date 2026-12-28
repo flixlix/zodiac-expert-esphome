@@ -1,5 +1,5 @@
 alias: Pool Remember Readings
-description: Saves pH, water temperature and salt while the water circulates. With the pump off, the readings come from the pipe.
+description: Saves pH, water temperature and salt while the water circulates. With the pump off, the readings come from the pipe. Salt is only saved when the chlorine output has been 50% or more for 10 minutes, because it is not reliable below that.
 triggers:
   - trigger: state
     entity_id: binary_sensor.pool_pump_running
@@ -17,7 +17,17 @@ triggers:
     for:
       hours: 3
       minutes: 30
+  - trigger: numeric_state
+    entity_id: sensor.pool_chlorinator_chlorine_output
+    above: 49
+    for:
+      minutes: 10
 conditions:
+  - condition: state
+    entity_id: binary_sensor.pool_pump_running
+    state: 'on'
+    for:
+      minutes: 19
   - condition: template
     value_template: "{{ is_number(states('sensor.pool_chlorinator_ph')) and is_number(states('sensor.pool_chlorinator_water_temperature')) }}"
 actions:
@@ -50,11 +60,16 @@ actions:
       - condition: template
         value_template: |-
           {% set s = states('sensor.pool_chlorinator_salt') %}
-          {% set c = states.binary_sensor.pool_chlorinator_producing_chlorine %}{{ is_number(s) and 0 < s | float < 15 and c is not none and c.state == 'on' and now() - c.last_changed > timedelta(minutes=10) }}
+          {% set o = states.sensor.pool_chlorinator_chlorine_output %}{{ is_number(s) and 0 < s | float < 15 and o is not none and is_number(o.state) and o.state | float >= 50 and now() - o.last_changed > timedelta(minutes=9) }}
     then:
       - action: input_number.set_value
         target:
           entity_id: input_number.pool_last_salt
         data:
           value: "{{ states('sensor.pool_chlorinator_salt') | float | round(2) }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.pool_last_salt_reading
+        data:
+          timestamp: "{{ now().timestamp() }}"
 mode: queued
