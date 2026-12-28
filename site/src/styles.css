@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: only light;
+  --column: 560px;
   --bg: #f5f8f8;
   --paper: #ffffff;
   --shade: #eaf0f1;
@@ -35,7 +36,7 @@ code { font-family: var(--mono); font-size: 0.875em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Layout: table of contents, text, margin notes */
-.page { display: grid; grid-template-columns: 190px minmax(0, 600px) 190px; justify-content: center; gap: 0 56px; padding: 0 24px; }
+.page { display: grid; grid-template-columns: 190px minmax(0, var(--column)) 190px; justify-content: center; gap: 0 56px; padding: 0 24px; }
 main { padding: 88px 0 160px; }
 section { margin-top: 76px; }
 section > * + *, header > * + * { margin-top: 14px; }
@@ -56,7 +57,7 @@ section > h3 { margin-top: 28px; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 
 /* Handwritten notes sit in the right margin on wide screens */
-.note { position: absolute; margin: 10px 0 0 calc(600px + 32px); width: 170px; font: 400 15px/1.35 var(--hand); color: var(--muted); transform: rotate(-2deg); transform-origin: left top; }
+.note { position: absolute; margin: 10px 0 0 calc(var(--column) + 32px); width: 170px; font: 400 15px/1.35 var(--hand); color: var(--muted); transform: rotate(-2deg); transform-origin: left top; }
 
 /* Table of contents */
 .toc { position: sticky; top: 88px; align-self: start; margin-top: 192px; font-size: 13px; }
@@ -282,11 +283,11 @@ footer > div { display: grid; flex: 1 1 320px; gap: 4px; }
 @media (hover: hover) { .donate:hover svg { fill: var(--water); } }
 
 @media (max-width: 1180px) {
-  .page { grid-template-columns: 180px minmax(0, 600px); gap: 0 48px; }
+  .page { grid-template-columns: 180px minmax(0, var(--column)); gap: 0 48px; }
   .note { position: static; margin: 14px 0 -4px; width: auto; transform: none; }
 }
 @media (max-width: 860px) {
-  .page { grid-template-columns: minmax(0, 600px); padding: 0 20px; }
+  .page { grid-template-columns: minmax(0, var(--column)); padding: 0 20px; }
   .toc { display: none; }
   .tabbar { display: block; }
   main { padding-top: 72px; }
