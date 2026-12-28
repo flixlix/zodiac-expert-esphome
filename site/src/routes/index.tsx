@@ -253,6 +253,7 @@ function Guide() {
           <ul className="plain">
             <li><b>Give it time.</b> Salt needs about 10 minutes to settle after chlorine starts.</li>
             <li><b>“Salt too high” can flash up</b> for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.</li>
+            <li><b>Updates are up to you.</b> Your board stays on the version in your config. To update, change <code>ref</code> to the newest <a href={`${REPO}/releases`}>release</a> and install again.</li>
             <li><b>Do not use this as a safety system.</b> The protection built into the chlorinator must keep working.</li>
           </ul>
         </Section>

@@ -126,6 +126,10 @@ Compare them with the chlorinator's own screen. They should match.
 - **"Salt too high" can flash up** for about 10 seconds when chlorine starts. For your own alerts, wait until an alarm has lasted 5 minutes.
 - **Do not use this as a safety system.** The chlorinator's own protection must keep working.
 
+## Updates
+
+Your board stays on the version in your config, for example `ref: v1.0.0`. To update, check the [releases](https://github.com/flixlix/zodiac-expert-esphome/releases), change that line to the new version and install again.
+
 ## My HA setup
 
 ![My pool page in Home Assistant.](docs/images/dashboard.png)

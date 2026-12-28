@@ -11,7 +11,7 @@ esp32:
 packages:
   zodiac:
     url: https://github.com/flixlix/zodiac-expert-esphome
-    ref: main
+    ref: v1.0.0
     files:
       - boards/lilygo-t-can485.yaml
       - zodiac-expert.yaml
