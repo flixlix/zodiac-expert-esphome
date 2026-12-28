@@ -324,3 +324,17 @@ h4 { font-size: 15.5px; line-height: 1.4; font-weight: 600; }
 .badges td { padding-block: 8px; }
 .badges td:first-child { width: 184px; }
 .badges img { display: block; max-width: none; border-radius: 999px; }
+
+/* Hover card */
+.hover-trigger { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline dotted var(--stroke) 1.5px; text-underline-offset: 4px; cursor: help; transition: text-decoration-color 150ms ease; }
+.hover-trigger:hover, .hover-trigger[aria-expanded='true'] { text-decoration-color: var(--water); }
+.hover-card { position: absolute; inset: auto; width: min(290px, calc(100vw - 24px)); margin: 0; padding: 6px 6px 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.5; letter-spacing: normal; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.14); opacity: 0; scale: 0.97; transform-origin: var(--from, 50%) top; transition: opacity 150ms var(--ease-out), scale 150ms var(--ease-out), display 150ms, overlay 150ms; transition-behavior: allow-discrete; }
+.hover-card[data-side='top'] { transform-origin: var(--from, 50%) bottom; }
+.hover-card:popover-open { opacity: 1; scale: 1; }
+@starting-style { .hover-card:popover-open { opacity: 0; scale: 0.97; } }
+.hover-card > * { display: block; margin-inline: 10px; }
+.hover-card .shot { display: grid; place-items: center; margin: 0 0 12px; padding: 18px; border-radius: 11px; background: linear-gradient(var(--shade), var(--bg)); }
+.hover-card img { display: block; }
+.hover-card b { font-size: 15px; font-weight: 600; }
+.hover-card small { margin-top: 6px; color: var(--muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .hover-card { scale: 1; transition: none; } }

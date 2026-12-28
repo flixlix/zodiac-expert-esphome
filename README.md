@@ -2,7 +2,7 @@
 
 [![Donate on Ko-fi](https://img.shields.io/badge/donate-Ko--fi-ff5e5b?style=flat-square&logo=ko-fi)](https://ko-fi.com/flixlix)
 
-Connect your Zodiac eXPERT salt chlorinator to Home Assistant and control it locally. There is no cloud and no account.
+Connect your Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.
 
 **[Open the step by step guide](https://zodiac-expert-esphome.vercel.app)** with photos and copy buttons, or follow the steps below.
 
