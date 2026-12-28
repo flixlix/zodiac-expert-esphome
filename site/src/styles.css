@@ -3,18 +3,18 @@
 @import '@fontsource/dm-mono';
 
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#f5f8f8, #0f1719);
-  --paper: light-dark(#ffffff, #162124);
-  --shade: light-dark(#eaf0f1, #1d2a2e);
-  --ink: light-dark(#152429, #e6eef0);
-  --muted: light-dark(#56686e, #93a6ac);
-  --line: light-dark(#d8e2e4, #2a3a3f);
-  --stroke: light-dark(#8fa1a7, #5d7178);
-  --water: light-dark(#0b7285, #4fb9cc);
-  --water-soft: light-dark(#dff0f3, #14363d);
-  --warn: light-dark(#b8500c, #f09a5c);
-  --warn-soft: light-dark(#fdf1e7, #3a2415);
+  color-scheme: only light;
+  --bg: #f5f8f8;
+  --paper: #ffffff;
+  --shade: #eaf0f1;
+  --ink: #152429;
+  --muted: #56686e;
+  --line: #d8e2e4;
+  --stroke: #8fa1a7;
+  --water: #0b7285;
+  --water-soft: #dff0f3;
+  --warn: #b8500c;
+  --warn-soft: #fdf1e7;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-slide: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
