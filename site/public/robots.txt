@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zodiac.luca-felix.com/sitemap.xml
