@@ -4,12 +4,14 @@ import config from '../../../pool-chlorinator.yaml?raw'
 import { ApiKey } from '../components/ApiKey'
 import { Checklist } from '../components/Checklist'
 import { CopyButton } from '../components/CopyButton'
+import { HoverCard } from '../components/HoverCard'
 import { Fold, Footer, Note, PageTitle, REPO, Section, WarnIcon, Warning } from '../components/Layout'
 import { OpenBox } from '../components/OpenBox'
 import { Photo } from '../components/Photo'
 import { PumpDemo } from '../components/PumpDemo'
 import { Toc, type Stop } from '../components/Toc'
 import { WiringDiagram } from '../components/WiringDiagram'
+import chlorinator from '../images/chlorinator.webp'
 import haDiscovered from '../images/ha-discovered.webp'
 import haValues from '../images/ha-values.webp'
 import modbusClose from '../images/modbus-close.webp'
@@ -68,8 +70,14 @@ function Guide() {
         <header>
           <PageTitle>Zodiac eXPERT in Home Assistant</PageTitle>
           <p className="lead">
-            Connect your salt chlorinator to Home Assistant and control it locally. All it takes is a small board and
-            three thin wires. There is no cloud and no account. With the Home Assistant app, it also works on your phone.
+            Connect your{' '}
+            <HoverCard label="salt chlorinator">
+              <span className="shot"><img src={chlorinator} width={130} height={210} alt="A dark gray box with a black touch screen that shows pH and water temperature." /></span>
+              <b>Zodiac eXPERT pH 12 g/h</b>
+              <span>This is the one I have. It makes chlorine from salt, controls the pH, and is made for pools up to 50 m³.</span>
+              <small>Photo: Zodiac</small>
+            </HoverCard>{' '}
+            to Home Assistant through an ESP32, and view and control it fully locally.
           </p>
           <Note>Try it: switch the pump on.</Note>
           <PumpDemo />

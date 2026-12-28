@@ -7,7 +7,7 @@ import styles from '../styles.css?url'
 
 const title = 'Zodiac eXPERT in Home Assistant: a step by step guide'
 const description =
-  'Connect a Zodiac eXPERT salt chlorinator to Home Assistant with a small board and three wires. Local, without a cloud.'
+  'Connect a Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.'
 
 export const Route = createRootRoute({
   head: () => ({
