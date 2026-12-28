@@ -53,7 +53,7 @@ You can do this at your desk, before you open anything.
 3. Connect the board to your computer with USB and install.
 4. In Home Assistant, go to **Settings**, then **Devices & services**. The board shows up under "Discovered". Press **Add**. The values stay empty until the wires are connected.
 
-<img src="docs/images/ha-discovered.png" width="344" alt="Home Assistant shows a card named Pool Chlorinator, ESPHome, with the buttons Ignore and Add.">
+<img src="docs/images/ha-discovered.png" width="412" alt="Home Assistant shows a card named Pool Chlorinator (pool-chlorinator), ESPHome, with the buttons Ignore and Add.">
 
 ### Optional: use the round plug
 
