@@ -4,7 +4,7 @@
 
 Connect your Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.
 
-**[Open the step by step guide](https://zodiac-expert-esphome.vercel.app)** with photos and copy buttons, or follow the steps below.
+**[Open the step by step guide](https://zodiac.luca-felix.com)** with photos and copy buttons, or follow the steps below.
 
 ![The chlorinator connects to a small board with three thin wires. The board sends everything to Home Assistant over Wi-Fi.](docs/images/overview.png)
 
@@ -130,7 +130,7 @@ Compare them with the chlorinator's own screen. They should match.
 
 ![My pool page in Home Assistant.](docs/images/dashboard.png)
 
-The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac-expert-esphome.vercel.app/setup). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
+The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac.luca-felix.com/setup). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
 
 ## For the curious
 
@@ -185,9 +185,9 @@ Modbus RTU, address 1, 9600 baud, 8E1. Values are read every 10 seconds. Setting
 <details>
 <summary>What has been tested</summary>
 
-**Works on a real chlorinator:** all values, changing the chlorine output, and the alarms "no flow" and "salt too high".
+**Works on a real chlorinator:** all values, changing the chlorine output and the pH target, and the alarms "no flow" and "salt too high".
 
-**Not tested yet:** changing the pH target, and the other alarms.
+**Not tested yet:** the other alarms.
 
 Do you have another eXPERT model? Please open an issue and tell me if it works.
 

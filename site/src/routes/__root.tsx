@@ -5,21 +5,12 @@ import { Analytics } from '../components/Analytics'
 import { ScrollFade } from '../components/ScrollFade'
 import styles from '../styles.css?url'
 
-const title = 'Zodiac eXPERT in Home Assistant: a step by step guide'
-const description =
-  'Connect a Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.'
-
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'color-scheme', content: 'only light' },
-      { title },
-      { name: 'description', content: description },
-      { property: 'og:title', content: title },
-      { property: 'og:description', content: description },
-      { property: 'og:type', content: 'website' },
     ],
     links: [
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },

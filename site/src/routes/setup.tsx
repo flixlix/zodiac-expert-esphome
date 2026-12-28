@@ -17,14 +17,17 @@ import swimCold from '../images/swim-cold.webp'
 import swimGreat from '../images/swim-great.webp'
 import swimNone from '../images/swim-none.webp'
 import swimStorm from '../images/swim-storm.webp'
+import { pageHead } from '../pageHead'
 
 export const Route = createFileRoute('/setup')({
-  head: () => ({
-    meta: [
-      { title: 'Pool automations and dashboard for Home Assistant' },
-      { name: 'description', content: 'The automations and the dashboard I use with my Zodiac eXPERT, ready to copy.' },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: '/setup',
+      title: 'Pool automations and dashboard for Home Assistant',
+      description: 'The automations and the dashboard I use with my Zodiac eXPERT, ready to copy.',
+      image: '/og-setup.png',
+      imageAlt: 'A Home Assistant dashboard for a pool.',
+    }),
   component: Setup,
 })
 

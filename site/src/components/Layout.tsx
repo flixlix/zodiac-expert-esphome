@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -49,8 +50,31 @@ export function Note({ children }: { children: ReactNode }) {
 }
 
 export function Fold({ q, id, children }: { q: string; id?: string; children: ReactNode }) {
+  const details = useRef<HTMLDetailsElement>(null)
+
+  // A link to a closed question should also open it.
+  useEffect(() => {
+    if (!id) return
+    const open = () => {
+      if (details.current) details.current.open = true
+    }
+    const onClick = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest(`a[href="#${id}"]`)) open()
+    }
+    const onHash = () => {
+      if (location.hash === `#${id}`) open()
+    }
+    onHash()
+    document.addEventListener('click', onClick)
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      document.removeEventListener('click', onClick)
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [id])
+
   return (
-    <details id={id}>
+    <details id={id} ref={details}>
       <summary>{q}</summary>
       <div>{children}</div>
     </details>

@@ -17,8 +17,19 @@ import haValues from '../images/ha-values.webp'
 import modbusClose from '../images/modbus-close.webp'
 import openBox from '../images/open-box.webp'
 import roundPlug from '../images/round-plug.webp'
+import { pageHead } from '../pageHead'
 
-export const Route = createFileRoute('/')({ component: Guide })
+export const Route = createFileRoute('/')({
+  head: () =>
+    pageHead({
+      path: '/',
+      title: 'Zodiac eXPERT in Home Assistant: a step by step guide',
+      description: 'Connect a Zodiac eXPERT salt chlorinator to Home Assistant through an ESP32, and view and control it fully locally.',
+      image: '/og.png',
+      imageAlt: 'The chlorinator sends its values through a small board to Home Assistant.',
+    }),
+  component: Guide,
+})
 
 const STOPS: Stop[] = [
   { id: 'safety', label: 'Read this first' },
@@ -259,8 +270,8 @@ function Guide() {
             </div>
           </Fold>
           <Fold q="What has been tested?">
-            On a real chlorinator: all values, changing the chlorine output, and the alarms “no flow” and “salt too high”.
-            Not yet: changing the pH target, and the other alarms.
+            On a real chlorinator: all values, changing the chlorine output and the pH target, and the alarms “no flow” and “salt too high”.
+            Not yet: the other alarms.
           </Fold>
           <Fold q="Another board?" id="other-board">
             Any ESP32 board with RS485 should work. I only tested the T-CAN485. Copy the file in the <a href={`${REPO}/tree/main/boards`}>boards folder</a>, change the pins, and keep the id <code>rs485</code>.
