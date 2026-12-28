@@ -100,7 +100,7 @@ function Automations() {
             what you like and change it to fit your pool.
           </p>
           <a className="full" href={dashboardImage}>
-            <Photo src={dashboardImage} width={1088} height={397} alt="A Home Assistant dashboard with water values, controls, pH minus level, energy, two graphs and a list of automations." caption="My pool page in Home Assistant. The two curves on the right are examples." />
+            <Photo src={dashboardImage} width={1088} height={397} alt="A Home Assistant dashboard with water values, controls, pH minus level, energy, two graphs and a list of automations." caption="My pool page in Home Assistant." />
           </a>
         </header>
 
