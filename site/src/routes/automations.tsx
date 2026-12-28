@@ -117,7 +117,7 @@ function Automations() {
             This is how I use the chlorinator at home. You do not need any of it for the <Link to="/">guide</Link>. Copy
             what you like and change it to fit your pool.
           </p>
-          <a className="full" href={dashboardImage}>
+          <a className="full" href={dashboardImage} data-name="Dashboard, top">
             <Photo src={dashboardImage} width={824} height={599} small={{ src: dashboardSmall, width: 400, height: 595 }} alt="A Home Assistant dashboard with water values, controls, the pH minus level and the energy use of the pump." caption="My pool page in Home Assistant." />
           </a>
         </header>
@@ -146,12 +146,12 @@ function Automations() {
           <ol className="steps">
             <li>Save this as <code>/config/pool-package.yaml</code>:</li>
           </ol>
-          <Code text={poolPackage} />
+          <Code text={poolPackage} name="Pool package" />
           <ol className="steps" start={2}>
             <li>At the bottom of that file, under <code>people</code>, enter your own persons and phones. Messages can be in English or Portuguese.</li>
             <li>Add this to <code>configuration.yaml</code>:</li>
           </ol>
-          <Code text={INCLUDE} />
+          <Code text={INCLUDE} name="Include lines" />
           <ol className="steps" start={4}>
             <li>Restart Home Assistant.</li>
             <li>Set these three helpers once:</li>
@@ -178,10 +178,10 @@ function Automations() {
             <div key={g.id} id={g.id} className="group">
               <h3>{g.title}</h3>
               {g.items.map(([file, name, text]) => (
-                <article key={file} className="card auto">
+                <article key={file} className="card auto" data-copy={`Automation: ${name}`}>
                   <header>
                     <h4>{name}</h4>
-                    <CopyButton text={code(file)} label="Copy" />
+                    <CopyButton text={code(file)} label="Copy" name={`Automation: ${name}`} />
                   </header>
                   <p>{text}</p>
                   {file === 'chlorine-by-temperature' && (
@@ -209,9 +209,9 @@ function Automations() {
             <li>Open it, press the pencil, then open the menu and choose <b>Raw configuration editor</b>.</li>
             <li>Replace everything with this:</li>
           </ol>
-          <Code text={dashboard} />
+          <Code text={dashboard} name="Dashboard" />
           <p>Further down, it also shows the last week, the automations and details about the chlorinator:</p>
-          <a className="full" href={dashboardMore}>
+          <a className="full" href={dashboardMore} data-name="Dashboard, bottom">
             <Photo src={dashboardMore} width={824} height={603} small={{ src: dashboardMoreSmall, width: 400, height: 599 }} alt="Two graphs with pH and water temperature of the last week, a list of automations, and the current, voltage and hours of the chlorinator." />
           </a>
           <h3 id="badge">A badge for your main dashboard</h3>
@@ -226,7 +226,7 @@ function Automations() {
               </tbody>
             </table>
           </div>
-          <Code text={swimBadge} />
+          <Code text={swimBadge} name="Swim badge" />
         </Section>
 
         <Footer>
@@ -238,10 +238,10 @@ function Automations() {
   )
 }
 
-function Code({ text }: { text: string }) {
+function Code({ text, name }: { text: string; name: string }) {
   return (
-    <div className="code card">
-      <CopyButton text={text} label="Copy" />
+    <div className="code card" data-copy={name}>
+      <CopyButton text={text} label="Copy" name={name} />
       <pre tabIndex={0}><code>{text}</code></pre>
     </div>
   )

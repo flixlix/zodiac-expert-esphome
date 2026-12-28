@@ -123,8 +123,8 @@ function Guide() {
           <ol className="steps">
             <li>Create a new device in ESPHome and replace the config with this:</li>
           </ol>
-          <div className="code card">
-            <CopyButton text={config} label="Copy" />
+          <div className="code card" data-copy="ESPHome config">
+            <CopyButton text={config} label="Copy" name="ESPHome config" />
             <pre tabIndex={0}><code>{config}</code></pre>
           </div>
           <ol className="steps" start={2}>

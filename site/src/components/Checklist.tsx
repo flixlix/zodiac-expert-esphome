@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { track } from '../track'
+
 export function Checklist({ id, items }: { id: string; items: ReactNode[] }) {
   const [checked, setChecked] = useState<number[]>([])
 
@@ -16,6 +18,7 @@ export function Checklist({ id, items }: { id: string; items: ReactNode[] }) {
   function toggle(i: number) {
     const next = checked.includes(i) ? checked.filter((n) => n !== i) : [...checked, i]
     setChecked(next)
+    if (next.length > checked.length) track('Tick item', { list: id, item: String(i + 1), done: `${next.length} of ${items.length}` })
     try {
       localStorage.setItem(id, JSON.stringify(next))
     } catch {

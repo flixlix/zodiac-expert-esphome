@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 
+import { Analytics } from '../components/Analytics'
 import { ScrollFade } from '../components/ScrollFade'
 import styles from '../styles.css?url'
 
@@ -33,9 +34,11 @@ function Document({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script defer src="https://assets.onedollarstats.com/stonks.js" />
       </head>
       <body>
         {children}
+        <Analytics />
         <ScrollFade edge="top" />
         <ScrollFade edge="bottom" />
         <Scripts />
