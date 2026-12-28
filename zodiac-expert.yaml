@@ -1,0 +1,465 @@
+# Zodiac eXPERT salt chlorinator over Modbus RTU (terminal "MODBUS B", address 1)
+# Needs a UART with the id "rs485". See boards/ for a ready-made one.
+
+esphome:
+  min_version: 2026.12.0
+
+modbus:
+  id: zodiac_modbus
+  uart_id: rs485
+  send_wait_time: 400ms
+
+# Only the two "number" controls below write to the chlorinator, and only when changed.
+# The Zodiac may be powered off with the pump; its values then become unknown.
+modbus_controller:
+  - id: zodiac
+    address: 1
+    modbus_id: zodiac_modbus
+    update_interval: 10s
+    offline_skip_updates: 2
+    on_online:
+      then:
+        - lambda: id(zodiac_online).publish_state(true);
+    on_offline:
+      then:
+        - lambda: |-
+            id(zodiac_online).publish_state(false);
+            for (auto *s : {id(ph), id(water_temp), id(salt), id(output_now), id(cell_current),
+                            id(cell_voltage), id(chlorine_rate)})
+              s->publish_state(NAN);
+            for (auto *b : {id(producing), id(no_flow), id(check_cell), id(ph_low), id(ph_high),
+                            id(ph_tank), id(ph_stop), id(temp_low), id(temp_high), id(salt_low), id(salt_high)})
+              b->invalidate_state();
+            for (auto *s : {id(raw_20), id(raw_21), id(raw_22), id(raw_23), id(raw_24), id(raw_25), id(raw_26), id(raw_27), id(raw_28), id(raw_29), id(raw_2a), id(raw_2b), id(raw_2c), id(raw_2d), id(raw_2e), id(raw_2f)})
+              s->publish_state(NAN);
+            id(output_setpoint).publish_state(NAN);
+            id(ph_setpoint).publish_state(NAN);
+            id(any_alarm)->invalidate_state();
+            id(alarm_regs).publish_state("offline");
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH"
+    id: ph
+    register_type: read
+    address: 0x51
+    value_type: U_WORD
+    accuracy_decimals: 2
+    device_class: ph
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+      - lambda: |-
+          if (x < 1.0f || x > 13.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Water temperature"
+    id: water_temp
+    register_type: read
+    address: 0xB1
+    value_type: S_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+      - lambda: |-
+          if (x < -20.0f || x > 60.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Salt"
+    id: salt
+    register_type: read
+    address: 0xC1
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "g/L"
+    state_class: measurement
+    icon: mdi:shaker-outline
+    filters:
+      - multiply: 0.01
+      # 0 means "not measured" (cell not running)
+      - lambda: |-
+          if (x < 0.05f || x > 50.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Chlorine output"
+    id: output_now
+    register_type: read
+    address: 0x42
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "%"
+    state_class: measurement
+    icon: mdi:water-percent
+    filters:
+      - lambda: |-
+          if (x < 0.0f || x > 100.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Chlorine production"
+    id: chlorine_rate
+    register_type: read
+    address: 0x45
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "g/h"
+    state_class: measurement
+    icon: mdi:flask-outline
+    filters:
+      - multiply: 0.1
+      - lambda: |-
+          if (x < 0.0f || x > 60.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Cell current"
+    id: cell_current
+    register_type: read
+    address: 0x43
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    entity_category: diagnostic
+    filters:
+      - multiply: 0.01
+      - lambda: |-
+          if (x < 0.0f || x > 100.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Cell voltage"
+    id: cell_voltage
+    register_type: read
+    address: 0x44
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    entity_category: diagnostic
+    filters:
+      - multiply: 0.01
+      - lambda: |-
+          if (x < 0.0f || x > 100.0f) return NAN;
+          return x;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Cell running hours"
+    id: cell_hours
+    register_type: read
+    address: 0x48
+    value_type: U_DWORD_R
+    accuracy_decimals: 0
+    unit_of_measurement: "h"
+    device_class: duration
+    state_class: total_increasing
+    entity_category: diagnostic
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH pump running hours"
+    id: ph_pump_hours
+    register_type: read
+    address: 0x5A
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "h"
+    device_class: duration
+    state_class: total_increasing
+    entity_category: diagnostic
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_20
+    internal: true
+    register_type: read
+    address: 0x20
+    value_type: U_WORD
+    # Any good answer from the Zodiac marks it as connected
+    on_value:
+      then:
+        - lambda: if (!std::isnan(x)) id(zodiac_online).publish_state(true);
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_21
+    internal: true
+    register_type: read
+    address: 0x21
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_22
+    internal: true
+    register_type: read
+    address: 0x22
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_23
+    internal: true
+    register_type: read
+    address: 0x23
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_24
+    internal: true
+    register_type: read
+    address: 0x24
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_25
+    internal: true
+    register_type: read
+    address: 0x25
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_26
+    internal: true
+    register_type: read
+    address: 0x26
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_27
+    internal: true
+    register_type: read
+    address: 0x27
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_28
+    internal: true
+    register_type: read
+    address: 0x28
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_29
+    internal: true
+    register_type: read
+    address: 0x29
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2a
+    internal: true
+    register_type: read
+    address: 0x2A
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2b
+    internal: true
+    register_type: read
+    address: 0x2B
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2c
+    internal: true
+    register_type: read
+    address: 0x2C
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2d
+    internal: true
+    register_type: read
+    address: 0x2D
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2e
+    internal: true
+    register_type: read
+    address: 0x2E
+    value_type: U_WORD
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    id: raw_2f
+    internal: true
+    register_type: read
+    address: 0x2F
+    value_type: U_WORD
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+
+number:
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Chlorine output setpoint"
+    id: output_setpoint
+    icon: mdi:target
+    register_type: holding
+    address: 0x41
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 10
+    mode: slider
+    write_lambda: |-
+      if (!id(zodiac_online).state) {
+        ESP_LOGW("zodiac", "Zodiac is offline, change not sent");
+        return {};
+      }
+      return lroundf(x);
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH setpoint"
+    id: ph_setpoint
+    icon: mdi:ph
+    register_type: holding
+    address: 0x57
+    value_type: U_WORD
+    min_value: 7.0
+    max_value: 7.6
+    step: 0.05
+    mode: box
+    lambda: return x * 0.01f;
+    write_lambda: |-
+      if (!id(zodiac_online).state) {
+        ESP_LOGW("zodiac", "Zodiac is offline, change not sent");
+        return {};
+      }
+      return lroundf(x * 100.0f);
+
+text_sensor:
+  - platform: template
+    name: "Alarm registers"
+    id: alarm_regs
+    icon: mdi:alert-circle-outline
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: |-
+      if (!id(zodiac_online).state) return std::string("offline");
+      sensor::Sensor *r[16] = {id(raw_20), id(raw_21), id(raw_22), id(raw_23), id(raw_24), id(raw_25), id(raw_26), id(raw_27), id(raw_28), id(raw_29), id(raw_2a), id(raw_2b), id(raw_2c), id(raw_2d), id(raw_2e), id(raw_2f)};
+      std::string out;
+      for (int i = 0; i < 16; i++) {
+        if (!r[i]->has_state() || std::isnan(r[i]->state) || r[i]->state == 0) continue;
+        char s[16];
+        snprintf(s, sizeof(s), "%02X=%04X ", 0x20 + i, (unsigned) r[i]->state);
+        out += s;
+      }
+      return out.empty() ? std::string("none") : out;
+
+binary_sensor:
+  - platform: template
+    name: "Chlorinator connected"
+    id: zodiac_online
+    device_class: connectivity
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Producing chlorine"
+    id: producing
+    register_type: read
+    address: 0x40
+    bitmask: 0x01
+    device_class: running
+  - platform: template
+    name: "Any alarm"
+    id: any_alarm
+    device_class: problem
+    # Any bit in the alarm registers 0x24-0x2F, so alarms without their own sensor count too
+    lambda: |-
+      if (!id(zodiac_online).state) return {};
+      for (auto *s : {id(raw_24), id(raw_25), id(raw_26), id(raw_27), id(raw_28), id(raw_29), id(raw_2a), id(raw_2b), id(raw_2c), id(raw_2d), id(raw_2e), id(raw_2f)}) {
+        if (!s->has_state() || std::isnan(s->state)) return {};
+        if (s->state != 0) return true;
+      }
+      return false;
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "No flow"
+    id: no_flow
+    register_type: read
+    address: 0x24
+    bitmask: 0x01
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Check cell"
+    id: check_cell
+    register_type: read
+    address: 0x25
+    bitmask: 0x01
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH too low"
+    id: ph_low
+    register_type: read
+    address: 0x26
+    bitmask: 0x01
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH too high"
+    id: ph_high
+    register_type: read
+    address: 0x26
+    bitmask: 0x02
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH minus tank empty"
+    id: ph_tank
+    register_type: read
+    address: 0x26
+    bitmask: 0x20
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "pH pump stop"
+    id: ph_stop
+    register_type: read
+    address: 0x26
+    bitmask: 0x40
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Water too cold"
+    id: temp_low
+    register_type: read
+    address: 0x28
+    bitmask: 0x01
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Water too hot"
+    id: temp_high
+    register_type: read
+    address: 0x28
+    bitmask: 0x02
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Salt too low"
+    id: salt_low
+    register_type: read
+    address: 0x29
+    bitmask: 0x01
+    device_class: problem
+  - platform: modbus_controller
+    modbus_controller_id: zodiac
+    name: "Salt too high"
+    id: salt_high
+    register_type: read
+    address: 0x29
+    bitmask: 0x02
+    device_class: problem
+
+button:
+  - platform: restart
+    name: "Restart"

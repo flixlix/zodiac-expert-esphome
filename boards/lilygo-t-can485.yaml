@@ -1,0 +1,29 @@
+# LILYGO T-CAN485: pins and RS485 settings
+# Another board? Copy this file, change the pins, and keep the id "rs485".
+
+# RS485 transceiver on the T-CAN485 needs these three pins high
+switch:
+  - platform: gpio
+    id: boost_5v
+    pin: GPIO16
+    restore_mode: ALWAYS_ON
+    internal: true
+  - platform: gpio
+    id: rs485_enable
+    pin: GPIO19
+    restore_mode: ALWAYS_ON
+    internal: true
+  - platform: gpio
+    id: rs485_auto_direction
+    pin: GPIO17
+    restore_mode: ALWAYS_ON
+    internal: true
+
+uart:
+  id: rs485
+  tx_pin: GPIO22
+  rx_pin: GPIO21
+  baud_rate: 9600
+  data_bits: 8
+  parity: EVEN
+  stop_bits: 1
