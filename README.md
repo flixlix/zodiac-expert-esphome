@@ -2,6 +2,8 @@
 
 Connect your Zodiac eXPERT salt chlorinator to Home Assistant and control it locally. There is no cloud and no account.
 
+**[Open the step by step guide](https://zodiac-expert-esphome.vercel.app)** with photos and copy buttons, or follow the steps below.
+
 ![The chlorinator connects to a small board with three thin wires. The board sends everything to Home Assistant over Wi-Fi.](docs/images/overview.png)
 
 **You can see** pH, water temperature, salt, how much chlorine is being made, and alarms such as "no water flow".
@@ -126,7 +128,7 @@ Compare them with the chlorinator's own screen. They should match.
 
 ![My pool page in Home Assistant. The two curves on the right are examples.](docs/images/dashboard.png)
 
-The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
+The [`home-assistant`](home-assistant) folder has the 13 automations and the dashboard I use at home, ready to copy. They are also [on the website](https://zodiac-expert-esphome.vercel.app/extras). You do not need them for the steps above. Start with [`pool-package.yaml`](home-assistant/pool-package.yaml): it explains what you need, and the others build on it.
 
 ## For the curious
 
