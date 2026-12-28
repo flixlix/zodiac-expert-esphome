@@ -168,7 +168,7 @@ template:
           {% set run = is_state('binary_sensor.pool_pump_running','on') and now() - states.binary_sensor.pool_pump_running.last_changed > five %}
           {% set con = states('binary_sensor.pool_chlorinator_chlorinator_connected') %}
           {% set conlong = states.binary_sensor.pool_chlorinator_chlorinator_connected is defined and states.binary_sensor.pool_chlorinator_chlorinator_connected is not none and now() - states.binary_sensor.pool_chlorinator_chlorinator_connected.last_changed > five %}
-          {% set n = namespace(l=[], any=false) %}
+          {% set n = namespace(l=[], any=false, recent=false) %}
           {% if states('switch.pool_pump') in ['unavailable','unknown'] and (states.switch.pool_pump is none or now() - states.switch.pool_pump.last_changed > five) %}
             {% set n.l = n.l + ['relay'] %}
           {% endif %}
@@ -187,6 +187,9 @@ template:
           {% else %}
             {% for code, id, needs in [('flow','no_flow',1),('ph_empty','ph_minus_tank_empty',0),('ph_stop','ph_pump_stop',0),('ph_high','ph_too_high',1),('ph_low','ph_too_low',1),('salt_low','salt_too_low',1),('salt_high','salt_too_high',1),('cell','check_cell',0),('hot','water_too_hot',1),('cold','water_too_cold',1)] %}
               {% set s = states['binary_sensor.pool_chlorinator_' ~ id] %}
+              {% if s and now() - s.last_changed <= five %}
+                {% set n.recent = true %}
+              {% endif %}
               {% if s and s.state == 'on' %}
                 {% set n.any = true %}
                 {% if (run or not needs) and now() - s.last_changed > five %}
@@ -195,7 +198,7 @@ template:
               {% endif %}
             {% endfor %}
             {% set a = states.binary_sensor.pool_chlorinator_any_alarm %}
-            {% if a and a.state == 'on' and not n.any and now() - a.last_changed > five %}
+            {% if a and a.state == 'on' and not n.any and not n.recent and now() - a.last_changed > five %}
               {% set n.l = n.l + ['other'] %}
             {% endif %}
             {% set c = states.number.pool_chlorinator_chlorine_output_setpoint %}
