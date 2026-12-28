@@ -4,11 +4,11 @@ import config from '../../../pool-chlorinator.yaml?raw'
 import { ApiKey } from '../components/ApiKey'
 import { Checklist } from '../components/Checklist'
 import { CopyButton } from '../components/CopyButton'
-import { Gauge, type Stop } from '../components/Gauge'
-import { Fold, Note, PageTitle, REPO, Section, WarnIcon, Warning } from '../components/Layout'
+import { Fold, Footer, Note, PageTitle, REPO, Section, WarnIcon, Warning } from '../components/Layout'
 import { OpenBox } from '../components/OpenBox'
 import { Photo } from '../components/Photo'
 import { PumpDemo } from '../components/PumpDemo'
+import { Toc, type Stop } from '../components/Toc'
 import { WiringDiagram } from '../components/WiringDiagram'
 import haDiscovered from '../images/ha-discovered.webp'
 import haValues from '../images/ha-values.webp'
@@ -19,16 +19,18 @@ import roundPlug from '../images/round-plug.webp'
 export const Route = createFileRoute('/')({ component: Guide })
 
 const STOPS: Stop[] = [
-  { id: 'start', label: 'Start' },
   { id: 'safety', label: 'Read this first' },
   { id: 'parts', label: 'What you need' },
-  { id: 'prepare', label: 'Prepare the board', step: 1 },
-  { id: 'plug', label: 'Use the round plug' },
-  { id: 'open', label: 'Open the box', step: 2 },
-  { id: 'find', label: 'Find MODBUS B', step: 3 },
-  { id: 'connect', label: 'Connect three wires', step: 4 },
-  { id: 'check', label: 'Close and check', step: 5 },
-  { id: 'help', label: 'It does not work?' },
+  { id: 'prepare', label: 'Prepare the board', short: 'Prepare', step: 1 },
+  { id: 'secrets', label: 'Add four secrets', sub: true },
+  { id: 'install', label: 'Install it', sub: true },
+  { id: 'plug', label: 'Use the round plug', short: 'Round plug' },
+  { id: 'open', label: 'Open the box', short: 'Open', step: 2 },
+  { id: 'find', label: 'Find MODBUS B', short: 'Find', step: 3 },
+  { id: 'four-wires', label: 'Four wires already there?', sub: true },
+  { id: 'connect', label: 'Connect three wires', short: 'Connect', step: 4 },
+  { id: 'check', label: 'Close and check', short: 'Check', step: 5 },
+  { id: 'help', label: 'It does not work?', short: 'Help' },
   { id: 'know', label: 'Good to know' },
   { id: 'more', label: 'For the curious' },
 ]
@@ -61,9 +63,9 @@ const REGISTERS = [
 function Guide() {
   return (
     <div className="page">
-      <Gauge stops={STOPS} />
+      <Toc stops={STOPS} />
       <main>
-        <header id="start">
+        <header>
           <PageTitle>Zodiac eXPERT in Home Assistant</PageTitle>
           <p className="lead">
             Connect your salt chlorinator to Home Assistant and control it locally. All it takes is a small board and
@@ -108,7 +110,7 @@ function Guide() {
 
         <Section id="prepare" step={1} title="Prepare the board">
           <p>You can do this at your desk, before you open anything.</p>
-          <h3>Add four secrets</h3>
+          <h3 id="secrets">Add four secrets</h3>
           <p>In ESPHome, open your secrets and add these four values, if they are not there already:</p>
           <dl className="secrets">
             <dt>wifi_ssid</dt><dd>The name of your Wi-Fi</dd>
@@ -117,7 +119,7 @@ function Guide() {
             <dt>api_key</dt><dd>A new key, like the one below</dd>
           </dl>
           <ApiKey />
-          <h3>Install it</h3>
+          <h3 id="install">Install it</h3>
           <ol className="steps">
             <li>Create a new device in ESPHome and replace the config with this:</li>
           </ol>
@@ -182,7 +184,7 @@ function Guide() {
             ]} />
           </div>
           <p>If your box has no connector called MODBUS B, close it again. This guide is not for your model.</p>
-          <h3>Four wires already there?</h3>
+          <h3 id="four-wires">Four wires already there?</h3>
           <p>
             They go to the <a href="#plug">round plug</a> under the box. The easiest way is to use that plug. If you want
             to connect your cable here instead, take a photo and then remove the four wires.
@@ -215,7 +217,7 @@ function Guide() {
           <Photo src={haValues} width={342} height={394} alt="The device page in Home Assistant with values such as chlorine output and pH." caption="The device page in Home Assistant, with example values." />
           <p>Compare them with the screen of the chlorinator. They should match.</p>
           <p>
-            Want more? <Link to="/extras">See my automations and my dashboard</Link>, ready to copy.
+            Want more? <Link to="/automations">See my automations and my dashboard</Link>, ready to copy.
           </p>
         </Section>
 
@@ -257,14 +259,14 @@ function Guide() {
           </Fold>
         </Section>
 
-        <footer>
+        <Footer>
           <p>
             The list of registers comes from <a href="https://github.com/onemanfoundry/ha-idegis-astralpool">ha-idegis-astralpool</a>. Thank you!
           </p>
           <p>
             Made by <a href="https://luca-felix.com">Luca Félix</a>. <a href={`${REPO}/issues`}>Tell me</a> if it works with your chlorinator.
           </p>
-        </footer>
+        </Footer>
       </main>
     </div>
   )
