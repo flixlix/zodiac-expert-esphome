@@ -215,17 +215,18 @@ svg text { font-family: var(--sans); }
 .cover { transition: transform 520ms var(--ease-in-out), opacity 360ms ease 160ms; opacity: 0; transform: translateY(-46px); pointer-events: none; }
 .cover path { fill: var(--paper); stroke: var(--stroke); stroke-width: 1.5; fill-rule: evenodd; }
 .clip { fill: var(--water); }
-.screw { transition: transform 360ms var(--ease-out), opacity 260ms ease; opacity: 0; transform: rotate(-160deg) scale(1.35); }
+.screw { transition: transform 360ms var(--ease-out), opacity 260ms ease; opacity: 0; }
 .lid .hole { fill: var(--paper); stroke: var(--stroke); stroke-width: 1.5; }
 .screw circle { fill: var(--water); }
 .screw path { fill: var(--paper); }
 .lid { transform-origin: 50px 150px; transition: transform 700ms var(--ease-in-out); }
 .lid .s-box { fill: var(--shade); }
-.cables { fill: none; stroke: var(--stroke); stroke-width: 2; stroke-linecap: round; opacity: 0; transition: opacity 260ms ease 400ms; }
+.cables { fill: none; stroke: var(--stroke); stroke-width: 2; stroke-linecap: round; opacity: 0; transition: opacity 260ms ease 720ms; }
 .stepper[data-step='0'] .cover { opacity: 1; transform: none; }
 .stepper[data-step='1'] .cover { opacity: 0.55; transform: translateY(-16px) rotate(-3deg); transform-origin: 150px 288px; transition-delay: 0ms; }
-.stepper:is([data-step='0'], [data-step='1']) .screw { opacity: 1; transform: none; }
-.stepper[data-step='3'] .lid { transform: scaleX(-0.2) skewY(8deg); }
+.stepper[data-step='2'] .screw { opacity: 1; }
+.stepper[data-step='3'] .screw { transform: rotate(-160deg) scale(1.35); }
+.stepper[data-step='3'] .lid { transform: scaleX(-0.2) skewY(8deg); transition-delay: 320ms; }
 .stepper[data-step='3'] .cables { opacity: 1; }
 
 .wiring svg { display: block; width: 100%; padding: 20px 16px; background: var(--bg); border-radius: 12px; }

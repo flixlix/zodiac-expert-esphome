@@ -56,7 +56,7 @@ export function OpenBox() {
             <rect x="50" y="18" width="200" height="264" rx="22" className="s-box" />
             <rect x="84" y="56" width="132" height="124" rx="10" className="screen" />
             <Screen />
-            {step >= 2 && SCREWS.map(([x, y]) => (
+            {step === 3 && SCREWS.map(([x, y]) => (
               <circle key={`${x}-${y}`} cx={x} cy={y} r="6" className="hole" />
             ))}
             {SCREWS.map(([x, y], i) => (
